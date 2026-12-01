@@ -113,7 +113,8 @@ def get_chat_model() -> Runnable:
             api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-10-21"),
             temperature=0,
             max_tokens=MAX_ANSWER_TOKENS,
-            timeout=httpx.Timeout(60.0, connect=5.0),
+            # A number, not an httpx.Timeout: the OpenAI SDK may use httpx2 internally.
+            timeout=60.0,
             max_retries=1,
         )
         return model.bind(response_format={"type": "json_object"})
