@@ -10,25 +10,13 @@ from connectors.base import DocumentError, PermanentDocumentError
 from connectors.extract import EXTRACTORS
 from connectors.ocr import DocumentIntelligence, min_image_pixels
 
-# Stored per chunk. The sync re-chunks documents whose chunks do not start with the
-# current generation (connectors/sync.py), except OCR'd ones (OCR is billed per page).
-CHUNKING_GENERATION = "lc-recursive-v1"
-PDF_CHUNKING_VERSION = f"{CHUNKING_GENERATION}-pdf"
-TEXT_CHUNKING_VERSION = f"{CHUNKING_GENERATION}-text"
-OFFICE_CHUNKING_VERSION = f"{CHUNKING_GENERATION}-office"
-OCR_CHUNKING_VERSION = f"{CHUNKING_GENERATION}-ocr"
-# Versions of documents that are only re-chunked when the file itself changes.
-KEEP_CHUNKING_PREFIXES = ("ocr-", OCR_CHUNKING_VERSION)
+# Stored per chunk, to tell how a document was split.
+CHUNKING_VERSION = "lc-recursive-v1"
+PDF_CHUNKING_VERSION = f"{CHUNKING_VERSION}-pdf"
+TEXT_CHUNKING_VERSION = f"{CHUNKING_VERSION}-text"
+OFFICE_CHUNKING_VERSION = f"{CHUNKING_VERSION}-office"
+OCR_CHUNKING_VERSION = f"{CHUNKING_VERSION}-ocr"
 OVERLAP = 16
-
-
-def needs_rechunk(stored_version: str | None) -> bool:
-    """True for documents chunked by an older generation (not for OCR'd ones)."""
-    return (
-        stored_version is not None
-        and not stored_version.startswith(CHUNKING_GENERATION)
-        and not stored_version.startswith(KEEP_CHUNKING_PREFIXES)
-    )
 
 
 def split_paragraphs(text: str) -> list[str]:
@@ -120,8 +108,6 @@ class PipelineChunker:
     unchanged re-runs stay cheap. Scanned PDFs and images go through Azure Document
     Intelligence when it is configured (see connectors/ocr.py).
     """
-
-    generation = CHUNKING_GENERATION
 
     def __init__(self, ocr: DocumentIntelligence | None = None) -> None:
         self._tokenizer = None

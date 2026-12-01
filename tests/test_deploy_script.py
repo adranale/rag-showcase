@@ -170,3 +170,30 @@ def test_container_commands_point_to_files_in_the_image():
         package = path.split("/")[0]
         assert (f" {package}/ ./{package}/" if "/" in path else path) in dockerfile, path
 
+
+def test_reset_data_refuses_without_confirmation(monkeypatch):
+    from ops import reset_data
+
+    monkeypatch.delenv("CONFIRM_RESET", raising=False)
+    monkeypatch.setattr(reset_data.psycopg, "connect", lambda *a, **k: pytest.fail("no DB"))
+    assert reset_data.main() == 1
+    monkeypatch.setenv("CONFIRM_RESET", "yes")
+    assert reset_data.main() == 1
+
+
+def test_reset_workflow_is_confirmed_protected_and_pinned():
+    text = (WORKFLOW.parent / "reset-data.yml").read_text(encoding="utf-8")
+
+    assert "environment: azure-test" in text
+    assert "workflow_dispatch" in text and "push:" not in text
+    # The typed confirmation is checked before anything touches Azure.
+    assert text.index('!= "DELETE-ALL-DATA"') < text.index("azure/login@")
+    assert "--args ops/reset_data.py" in text and "CONFIRM_RESET=DELETE-ALL-DATA" in text
+    assert "DATABASE_URL=secretref:db-url" in text
+    # The image comes from rag-api, which every image deploy updates.
+    assert "--name rag-api --query 'properties.template.containers[0].image'" in text
+    assert (SCRIPT.parent.parent / "ops" / "reset_data.py").is_file()
+    for line in text.splitlines():
+        if "uses:" in line:
+            assert re.search(r"@[0-9a-f]{40}\b", line), line
+

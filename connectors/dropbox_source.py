@@ -1,5 +1,4 @@
 import json
-import os
 from collections.abc import Iterator
 
 import httpx
@@ -37,15 +36,6 @@ class DropboxSource:
         self._refresh_token = refresh_token
         self._client = client or httpx.Client(timeout=TIMEOUT)
         self._access_token: str | None = None
-
-    @classmethod
-    def from_env(cls, folder: str, client: httpx.Client | None = None):
-        names = ("DROPBOX_APP_KEY", "DROPBOX_APP_SECRET", "DROPBOX_REFRESH_TOKEN")
-        values = {name: os.getenv(name, "") for name in names}
-        missing = [name for name, value in values.items() if not value]
-        if missing:
-            raise ConnectorError("Missing environment variables: " + ", ".join(missing))
-        return cls(folder, *(values[name] for name in names), client=client)
 
     @property
     def account_identifier(self) -> str:

@@ -1,7 +1,6 @@
 -- Per-user cloud storage: each user connects exactly one provider (Dropbox or
--- Google Drive) and chooses one folder. Replaces dropbox_credentials, whose rows
--- are moved here (not copied: a re-run must not bring back a disconnected account).
--- Applied on every init_db run, so every statement is idempotent.
+-- Google Drive) and chooses one folder. Applied on every init_db run, so every
+-- statement is idempotent.
 
 CREATE TABLE IF NOT EXISTS storage_credentials (
     user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -15,28 +14,10 @@ CREATE TABLE IF NOT EXISTS storage_credentials (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-WITH moved AS (
-    DELETE FROM dropbox_credentials
-    RETURNING user_id, refresh_token_encrypted, account_id, folder, created_at, updated_at
-)
-INSERT INTO storage_credentials (
-    user_id, provider, refresh_token_encrypted, account_id, folder, folder_name,
-    created_at, updated_at
-)
-SELECT user_id, 'dropbox', refresh_token_encrypted, account_id, folder, folder,
-       created_at, updated_at
-FROM moved
--- A row written by an old app version after the first move wins if it is newer.
-ON CONFLICT (user_id) DO UPDATE SET
-    provider = EXCLUDED.provider,
-    refresh_token_encrypted = EXCLUDED.refresh_token_encrypted,
-    account_id = EXCLUDED.account_id,
-    folder = EXCLUDED.folder,
-    folder_name = EXCLUDED.folder_name,
-    updated_at = EXCLUDED.updated_at
-WHERE EXCLUDED.updated_at > storage_credentials.updated_at;
+-- Superseded by storage_credentials (its rows were moved there in Nov 2026).
+DROP TABLE IF EXISTS dropbox_credentials;
 
--- The provider whose authorization a state belongs to (existing rows: Dropbox).
+-- The provider whose authorization a state belongs to.
 ALTER TABLE oauth_states
     ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'dropbox'
         CHECK (provider IN ('dropbox', 'google_drive'));

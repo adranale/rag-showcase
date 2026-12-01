@@ -14,8 +14,6 @@ class StoredDocument:
     version: str | None
     content_hash: str | None
     status: str
-    # Of the stored chunks; None when the document has none.
-    chunking_version: str | None = None
 
 
 class DocumentStore(Protocol):
@@ -33,21 +31,19 @@ class DocumentStore(Protocol):
         self, connection_id: int, remote: RemoteFile, permanent: bool = False
     ) -> None: ...
 
-    def remove(
-        self, connection_id: int, external_ids: list[str], delete: bool
-    ) -> None: ...
+    def remove(self, connection_id: int, external_ids: list[str]) -> None: ...
 
     def mark_synced(self, connection_id: int) -> None: ...
 
 
 class PostgresStore:
-    """Persists remote documents; every method runs in its own transaction.
+    """Persists one user's remote documents; every method runs in its own transaction.
 
-    With `user_id` all access is scoped to that user (row-level security) and new
-    connections are owned by the user; without it the legacy single-user mode is used.
+    All access is scoped to the user (row-level security) and new connections are
+    owned by the user.
     """
 
-    def __init__(self, user_id: int | None = None) -> None:
+    def __init__(self, user_id: int) -> None:
         self._user_id = user_id
 
     def _connect(self):
@@ -70,12 +66,10 @@ class PostgresStore:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT d.external_file_id, d.id, d.source_version, d.content_hash,
-                       d.ingestion_status,
-                       (SELECT min(c.chunking_version) FROM chunks AS c
-                        WHERE c.document_id = d.id)
-                FROM documents AS d
-                WHERE d.connection_id = %s;
+                SELECT external_file_id, id, source_version, content_hash,
+                       ingestion_status
+                FROM documents
+                WHERE connection_id = %s;
                 """,
                 (connection_id,),
             ).fetchall()
@@ -177,19 +171,11 @@ class PostgresStore:
                 ),
             )
 
-    def remove(self, connection_id: int, external_ids: list[str], delete: bool) -> None:
+    def remove(self, connection_id: int, external_ids: list[str]) -> None:
+        """Tombstone vanished files: chunks deleted, status 'removed'."""
         if not external_ids:
             return
         with self._connect() as conn:
-            if delete:
-                conn.execute(
-                    """
-                    DELETE FROM documents
-                    WHERE connection_id = %s AND external_file_id = ANY(%s);
-                    """,
-                    (connection_id, external_ids),
-                )
-                return
             conn.execute(
                 """
                 DELETE FROM chunks

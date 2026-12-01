@@ -340,17 +340,10 @@ def documents_page() -> None:
     st.markdown("#### Storage connection")
     available = storage["available"]
     if not storage["connected"]:
-        if storage["sources"]:
-            st.info(
-                "These documents were imported before you connected your storage. "
-                "They stay searchable, but nothing is synced automatically. Connect the "
-                "same provider and choose the same folder to keep them up to date."
-            )
-        else:
-            st.write(
-                "Connect Dropbox or Google Drive and choose one folder to build your "
-                "own searchable document index."
-            )
+        st.write(
+            "Connect Dropbox or Google Drive and choose one folder to build your "
+            "own searchable document index."
+        )
         if not available:
             st.warning("No storage provider is configured on the server.")
         else:

@@ -8,8 +8,8 @@
       1. creates the manual Container Apps Jobs rag-migrate (schema + runtime role),
          rag-sync (per-user Dropbox sync worker) and rag-admin (ops/manage_users.py);
       2. optionally runs the migration (-RunMigration): applies sql/*.sql with the admin
-         connection, sets the rag_runtime password and, with OWNER_EMAIL, assigns the
-         existing documents to that user;
+         connection, sets the rag_runtime password and, with OWNER_EMAIL, makes that
+         account an admin;
       3. reconfigures rag-api (connects as rag_runtime, user-token secret, Dropbox app,
          token encryption key, worker job id, system identity + 'Container Apps Jobs
          Operator' on rag-sync) and rag-ui (Microsoft login through `python ui/start.py`,
@@ -156,7 +156,7 @@ if ($msTenant -ne 'consumers') {
 $ownerEmail = Get-EnvValue 'OWNER_EMAIL'
 if ($ownerEmail -and $ownerEmail -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { throw 'OWNER_EMAIL is not a valid e-mail address.' }
 if ($RunMigration -and -not $ownerEmail) {
-    Write-Warning 'OWNER_EMAIL is not set: existing documents will stay unowned (invisible to every user).'
+    Write-Warning 'OWNER_EMAIL is not set: no admin account is created (nobody can approve access requests).'
 }
 $docIntel = @('DOCINTEL_ENDPOINT', 'DOCINTEL_KEY') | Where-Object { Get-EnvValue $_ }
 if ($docIntel -and $docIntel.Count -ne 2) { throw 'Set both DOCINTEL_ENDPOINT and DOCINTEL_KEY, or neither.' }
@@ -234,7 +234,7 @@ Write-Host "  Image:           $Image"
 Write-Host "  UI:              https://$uiFqdn   (login redirect https://$uiFqdn/oauth2callback)"
 Write-Host "  Microsoft tenant: $msTenant"
 Write-Host "  Generated secrets: $secretNote"
-Write-Host "  Migration:       $(if ($RunMigration) { "will run now$(if ($ownerEmail) { ' (existing data -> owner)' })" } else { 'not run (use -RunMigration, or run job rag-migrate yourself) - run it BEFORE users log in' })"
+Write-Host "  Migration:       $(if ($RunMigration) { "will run now$(if ($ownerEmail) { ' (OWNER_EMAIL -> admin)' })" } else { 'not run (use -RunMigration, or run job rag-migrate yourself) - run it BEFORE users log in' })"
 Write-Host "  OCR for worker:  $(if ($docIntel) { 'enabled' } else { 'disabled' })"
 Write-Host "  E-mail to admins: $(if ($EmailNotifications) { "enabled ($communicationName / $emailServiceName, Azure-managed domain, data in Europe; charged per e-mail)" } else { 'not configured by this run' })"
 Write-Host ''
@@ -441,7 +441,6 @@ Write-Host 'Next: invite users with the invite link on the Admin page of the UI 
 Write-Host '  or python -m ops.manage_users admin <email>). Without an admin, use the rag-admin job, e.g.'
 Write-Host "  az containerapp job start --resource-group $ResourceGroup --name rag-admin --subscription $SubscriptionId --command python --args ops/manage_users.py invite friend@outlook.com"
 Write-Host '  (add --tid/--oid for work accounts; output is in Log Analytics ContainerAppConsoleLogs_CL).'
-Write-Host 'The sample-data workflows write unowned documents that no user can see: do not use them in multi-user mode.'
 Write-Host 'Delete the rag-admin and rag-migrate jobs when not needed; they hold the admin connection string.'
 # A "secret not found" lookup leaves a non-zero native exit code; every real failure already threw.
 $global:LASTEXITCODE = 0
