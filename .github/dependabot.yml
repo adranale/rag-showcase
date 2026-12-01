@@ -16,6 +16,9 @@ updates:
       # sympy 1.14 requires mpmath<1.4; remove once sympy allows it.
       - dependency-name: mpmath
         versions: [">=1.4"]
+      # langsmith (LangChain) requires uuid-utils<1.0; remove once it allows 1.x.
+      - dependency-name: uuid-utils
+        versions: [">=1.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
