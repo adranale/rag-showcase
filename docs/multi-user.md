@@ -31,7 +31,7 @@ When `API_KEY` is set, the user endpoints also require the `X-API-Key` header (t
 #       DROPBOX_APP_KEY, DROPBOX_APP_SECRET, DROPBOX_REDIRECT_URI, AUTH_REDIRECT_URI, AUTH_COOKIE_SECRET, MS_CLIENT_ID, MS_CLIENT_SECRET,
 #       optional GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_REDIRECT_URI (Google Drive)
 python -c "from app.crypto import generate_key; print(generate_key())"     # TOKEN_ENCRYPTION_KEY
-$env:OWNER_EMAIL = 'you@example.org'; python -m ops.init_db                 # migrate; existing data goes to the owner
+$env:OWNER_EMAIL = 'you@example.org'; python -m ops.init_db                 # migrate; this account becomes admin
 $env:RUNTIME_DB_PASSWORD = '<24+ chars>'; python -m ops.setup_runtime_role  # login password for rag_runtime
 python -m ops.manage_users invite friend@outlook.com                        # personal account
 python -m ops.manage_users invite colleague@corp.com --tid <tenant-id> --oid <object-id>

@@ -228,7 +228,7 @@ def test_document_chunks_and_status_are_scoped_to_the_owner(admin_url, runtime):
     assert [c["text"] for c in result["chunks"]] == ["secret text of alpha"]
     assert documents.document_chunks(user_b, document_id) is None
 
-    # Indexed data without stored credentials still shows up (imported before sign-in existed).
+    # Indexed folders stay listed without stored credentials (e.g. after a disconnect).
     status = storage.status(user_a)
     assert status["connected"] is False and status["provider"] is None
     assert status["documents_indexed"] == 1 and status["chunks"] == 1
@@ -451,26 +451,17 @@ def test_switching_provider_or_folder_deletes_only_after_confirmation(
     assert titles(admin_url, user_id) == ["new-drive-doc", "sample-doc"]
 
 
-def test_storage_migration_moves_dropbox_credentials(admin_url, runtime):
+def test_storage_credentials_are_isolated_and_old_table_is_gone(admin_url, runtime):
     from app.db import get_connection
 
     a, b = make_user(admin_url), make_user(admin_url)
     with psycopg.connect(admin_url) as conn:
+        assert conn.execute("SELECT to_regclass('dropbox_credentials');").fetchone()[0] is None
         conn.execute(
-            "INSERT INTO dropbox_credentials (user_id, refresh_token_encrypted, folder) "
-            "VALUES (%s, %s, '/legacy');",
+            "INSERT INTO storage_credentials (user_id, provider, refresh_token_encrypted) "
+            "VALUES (%s, 'dropbox', %s);",
             (a, b"encrypted"),
         )
-        migration = (SQL_DIR / "007_storage_providers.sql").read_text(encoding="utf-8")
-        conn.execute(migration)
-        conn.execute(migration)  # moved, not copied: a re-run changes nothing
-        assert conn.execute("SELECT count(*) FROM dropbox_credentials;").fetchone()[0] == 0
-        rows = conn.execute(
-            "SELECT user_id, provider, folder, folder_name FROM storage_credentials "
-            "WHERE user_id = %s;",
-            (a,),
-        ).fetchall()
-    assert rows == [(a, "dropbox", "/legacy", "/legacy")]
 
     # Row-level security: another user cannot see the credentials.
     with get_connection(b) as conn:
@@ -597,3 +588,35 @@ def test_init_db_makes_the_owner_admin(admin_url):
         assert conn.execute(
             "SELECT is_admin FROM users WHERE email = %s;", (email,)
         ).fetchall() == [(True,)]
+
+
+def test_reset_data_deletes_all_data_but_keeps_accounts(admin_url, runtime, monkeypatch):
+    from ops import reset_data
+
+    user_id = make_user(admin_url)
+    add_document(admin_url, user_id, "to-be-deleted")
+    with psycopg.connect(admin_url) as conn:
+        conn.execute(
+            "INSERT INTO storage_credentials (user_id, provider, refresh_token_encrypted) "
+            "VALUES (%s, 'dropbox', %s) ON CONFLICT DO NOTHING;",
+            (user_id, b"encrypted"),
+        )
+        conn.execute("INSERT INTO sync_jobs (user_id) VALUES (%s);", (user_id,))
+        users_before = conn.execute("SELECT count(*) FROM users;").fetchone()[0]
+
+    monkeypatch.setenv("CONFIRM_RESET", "DELETE-ALL-DATA")
+    monkeypatch.setenv("DATABASE_URL", admin_url)
+    monkeypatch.delenv("ADMIN_DATABASE_URL", raising=False)
+    assert reset_data.main() == 0
+
+    with psycopg.connect(admin_url) as conn:
+        for table in ("chunks", "documents", "storage_credentials", "sync_jobs", "chat_usage"):
+            assert conn.execute(f"SELECT count(*) FROM {table};").fetchone()[0] == 0, table
+        assert conn.execute(
+            "SELECT provider, account_identifier, user_id FROM source_connections;"
+        ).fetchall() == [("local", "sample-folder", None)]
+        assert conn.execute("SELECT count(*) FROM users;").fetchone()[0] == users_before
+        assert conn.execute(
+            "SELECT count(*) FROM audit_log WHERE action = 'all_data_reset';"
+        ).fetchone()[0] >= 1
+
