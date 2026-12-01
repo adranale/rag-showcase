@@ -1,5 +1,3 @@
-import json
-import os
 import re
 from collections.abc import Callable, Iterator
 
@@ -41,22 +39,6 @@ def parse_folder_id(value: str) -> str | None:
     return None
 
 
-def service_account_token_provider(info: dict) -> Callable[[], str]:
-    from google.auth.transport.requests import Request
-    from google.oauth2 import service_account
-
-    credentials = service_account.Credentials.from_service_account_info(
-        info, scopes=SCOPES
-    )
-
-    def provider() -> str:
-        if not credentials.valid:
-            credentials.refresh(Request())
-        return credentials.token
-
-    return provider
-
-
 class OAuthTokenProvider:
     """Access tokens from a user's refresh token; `reset()` forces a new one."""
 
@@ -90,21 +72,11 @@ class OAuthTokenProvider:
         self._token = None
 
 
-def oauth_token_provider(
-    client_id: str,
-    client_secret: str,
-    refresh_token: str,
-    client: httpx.Client,
-) -> OAuthTokenProvider:
-    return OAuthTokenProvider(client_id, client_secret, refresh_token, client)
-
-
 class GoogleDriveSource:
     """Read-only Google Drive source (scope: drive.readonly).
 
-    ``folder`` is a Drive folder ID. Per-user access uses the user's OAuth refresh
-    token (`for_user`); with a service account (`from_env`), the folder must be
-    shared with the service account's e-mail address.
+    ``folder`` is a Drive folder ID; access uses the user's OAuth refresh token
+    (`for_user`).
     """
 
     provider = "google_drive"
@@ -134,33 +106,6 @@ class GoogleDriveSource:
     ):
         client = client or httpx.Client(timeout=TIMEOUT)
         provider = OAuthTokenProvider(client_id, client_secret, refresh_token, client)
-        return cls(folder, provider, client)
-
-    @classmethod
-    def from_env(cls, folder: str, client: httpx.Client | None = None):
-        client = client or httpx.Client(timeout=TIMEOUT)
-        service_account_json = os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON", "")
-        if service_account_json:
-            try:
-                info = json.loads(service_account_json)
-                provider = service_account_token_provider(info)
-            except (ValueError, KeyError) as exc:
-                raise ConnectorError(
-                    "GOOGLE_SERVICE_ACCOUNT_JSON is not a valid service account key"
-                ) from exc
-            return cls(folder, provider, client)
-
-        names = (
-            "GOOGLE_OAUTH_CLIENT_ID",
-            "GOOGLE_OAUTH_CLIENT_SECRET",
-            "GOOGLE_OAUTH_REFRESH_TOKEN",
-        )
-        values = {name: os.getenv(name, "") for name in names}
-        if not all(values.values()):
-            raise ConnectorError(
-                "Set GOOGLE_SERVICE_ACCOUNT_JSON, or all of: " + ", ".join(names)
-            )
-        provider = oauth_token_provider(*(values[name] for name in names), client)
         return cls(folder, provider, client)
 
     @property

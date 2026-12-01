@@ -34,7 +34,7 @@ def run_job(job: dict, load_model) -> bool:
             raise ConnectorError("Connect Dropbox or Google Drive and choose a folder first.")
 
         connector = LimitedConnector(storage.source_for(credentials), row[0])
-        result = sync(connector, PostgresStore(user_id), PipelineChunker(), log_paths=False)
+        result = sync(connector, PostgresStore(user_id), PipelineChunker())
 
         embedded = 0
         with get_connection(user_id) as conn:

@@ -231,8 +231,7 @@ def status(user: User) -> dict:
         chunk_count = conn.execute(
             "SELECT count(*) FROM chunks WHERE user_id = %s;", (user.id,)
         ).fetchone()[0]
-        # Indexed folders, whether or not a provider is connected (data imported
-        # before sign-in existed has no stored credentials).
+        # Indexed folders (they stay listed after a disconnect without deletion).
         sources = conn.execute(
             """
             SELECT s.provider, s.account_identifier, s.last_successful_sync,

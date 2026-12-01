@@ -97,15 +97,6 @@ def test_dropbox_errors_do_not_leak_secrets():
     assert "super-secret-refresh" not in str(error.value)
 
 
-def test_dropbox_from_env_requires_all_variables(monkeypatch):
-    for name in ("DROPBOX_APP_KEY", "DROPBOX_APP_SECRET", "DROPBOX_REFRESH_TOKEN"):
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("DROPBOX_APP_KEY", "k")
-
-    with pytest.raises(ConnectorError, match="DROPBOX_APP_SECRET"):
-        DropboxSource.from_env("/")
-
-
 def test_gdrive_lists_recursively_and_exports_docs():
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.headers["Authorization"] == "Bearer tok"
@@ -230,25 +221,6 @@ def test_gdrive_refreshes_an_expired_access_token():
     assert list(source.list_files()) == []
 
 
-def test_gdrive_from_env_requires_credentials(monkeypatch):
-    for name in (
-        "GOOGLE_SERVICE_ACCOUNT_JSON",
-        "GOOGLE_OAUTH_CLIENT_ID",
-        "GOOGLE_OAUTH_CLIENT_SECRET",
-        "GOOGLE_OAUTH_REFRESH_TOKEN",
-    ):
-        monkeypatch.delenv(name, raising=False)
-
-    with pytest.raises(ConnectorError, match="GOOGLE_SERVICE_ACCOUNT_JSON"):
-        GoogleDriveSource.from_env("folder1")
-
-
-def test_gdrive_invalid_service_account_json_is_reported_without_content(monkeypatch):
-    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT_JSON", '{"private_key": "SECRET"}')
-
-    with pytest.raises(ConnectorError) as error:
-        GoogleDriveSource.from_env("folder1")
-    assert "SECRET" not in str(error.value)
 
 
 class FakeConnector:
@@ -285,9 +257,7 @@ class MemoryStore:
 
     def documents(self, connection_id):
         return {
-            ext: StoredDocument(
-                i, d["version"], d["hash"], d["status"], d.get("chunking")
-            )
+            ext: StoredDocument(i, d["version"], d["hash"], d["status"])
             for i, (ext, d) in enumerate(self.docs.items())
         }
 
@@ -296,7 +266,6 @@ class MemoryStore:
             "version": remote.version,
             "hash": document.content_hash,
             "status": "pending",
-            "chunking": document.chunking_version,
         }
 
     def update_version(self, document_id, version):
@@ -308,12 +277,9 @@ class MemoryStore:
         if permanent:
             doc["version"] = remote.version
 
-    def remove(self, connection_id, external_ids, delete):
+    def remove(self, connection_id, external_ids):
         for ext in external_ids:
-            if delete:
-                del self.docs[ext]
-            else:
-                self.docs[ext]["status"] = "removed"
+            self.docs[ext]["status"] = "removed"
 
     def mark_synced(self, connection_id):
         self.synced += 1
@@ -351,7 +317,7 @@ def test_sync_skips_reingest_when_only_version_changed():
     assert store.docs["a"]["version"] == "5"
 
 
-def test_sync_marks_removed_files_and_can_delete():
+def test_sync_marks_removed_files():
     store = MemoryStore()
     sync(FakeConnector([remote("a", "1"), remote("b", "2")]), store, FakeChunker())
 
@@ -360,9 +326,6 @@ def test_sync_marks_removed_files_and_can_delete():
 
     # an already removed file is not reported again
     assert sync(FakeConnector([remote("a", "1")]), store, FakeChunker()).removed == []
-
-    sync(FakeConnector([]), store, FakeChunker(), delete_removed=True, allow_empty=True)
-    assert store.docs == {}
 
 
 def test_sync_refuses_mass_removal_on_empty_listing():
@@ -421,7 +384,7 @@ def test_listing_error_does_not_remove_anything():
     assert store.docs["a"]["status"] == "pending"
 
 
-def test_failed_log_line_shows_full_dropbox_path(capsys):
+def test_failed_log_line_never_contains_the_file_path(capsys):
     dropbox = RemoteFile(
         "a",
         "a.txt",
@@ -432,64 +395,9 @@ def test_failed_log_line_shows_full_dropbox_path(capsys):
     )
     sync(FakeConnector([dropbox], fail_ids={"a"}), MemoryStore(), FakeChunker())
 
-    assert "FAILED: /Unterlagen/Steuer/a.txt:" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "FAILED: <file>: ConnectorError | boom" in out and "Unterlagen" not in out
 
-
-def test_sync_rechunks_documents_of_an_older_chunking_generation():
-    from connectors.chunking import CHUNKING_GENERATION
-
-    class CurrentChunker(FakeChunker):
-        generation = CHUNKING_GENERATION
-
-        def chunk(self, kind, data):
-            return ChunkedDocument(
-                data.decode()[:1], f"{CHUNKING_GENERATION}-text", [{"text": "t"}]
-            )
-
-    store = MemoryStore()
-    store.docs = {
-        "old": {"version": "1", "hash": "1", "status": "indexed", "chunking": "page-token-window-v1"},
-        "ocr": {"version": "1", "hash": "1", "status": "indexed", "chunking": "ocr-page-token-window-v1"},
-        "new": {"version": "1", "hash": "1", "status": "indexed", "chunking": f"{CHUNKING_GENERATION}-pdf"},
-        "bad": {"version": "1", "hash": None, "status": "unsupported", "chunking": None},
-    }
-    files = [remote(name, "1") for name in ("old", "ocr", "new", "bad")]
-
-    connector = FakeConnector(files)
-    result = sync(connector, store, CurrentChunker())
-
-    # Same content and revision, but old chunks: saved again, not just skipped.
-    assert result.ingested == ["old"] and connector.downloads == ["old"]
-    assert store.docs["old"]["chunking"] == f"{CHUNKING_GENERATION}-text"
-    # OCR'd (billed per page), current and unsupported documents are left alone.
-    assert sorted(result.skipped) == ["bad", "new", "ocr"]
-
-    # A chunker without a generation (e.g. tests, legacy tools) never forces it.
-    store.docs["old"]["chunking"] = "page-token-window-v1"
-    assert sync(FakeConnector(files), store, FakeChunker()).ingested == []
-
-
-def test_failed_rechunk_is_not_retried_until_the_file_changes():
-    from connectors.base import PermanentDocumentError
-    from connectors.chunking import CHUNKING_GENERATION
-
-    class Unreadable(FakeChunker):
-        generation = CHUNKING_GENERATION
-
-        def chunk(self, kind, data):
-            raise PermanentDocumentError("Encrypted PDFs are not supported.")
-
-    store = MemoryStore()
-    # Indexed by the old chunker; mark_failed keeps the old chunks (and version).
-    store.docs = {
-        "a": {"version": "1", "hash": "1", "status": "indexed", "chunking": "page-token-window-v1"}
-    }
-    first = FakeConnector([remote("a", "1")])
-    assert sync(first, store, Unreadable()).unsupported == ["a"]
-    assert store.docs["a"]["chunking"] == "page-token-window-v1"
-
-    again = FakeConnector([remote("a", "1")])
-    assert sync(again, store, Unreadable()).skipped == ["a"] and again.downloads == []
 
 
 def test_splitter_chunks_fit_the_model_and_carry_exact_offsets():
@@ -505,7 +413,7 @@ def test_splitter_chunks_fit_the_model_and_carry_exact_offsets():
 
     result = chunker.chunk("text", text.encode("utf-8"))
 
-    assert result.chunking_version.startswith("lc-recursive-v1")
+    assert result.chunking_version == "lc-recursive-v1-text"
     stripped = text.strip()
     for chunk in result.chunks:
         location = chunk["location_metadata"]

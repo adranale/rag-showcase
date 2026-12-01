@@ -10,8 +10,8 @@ if os.getenv("ADMIN_DATABASE_URL"):
     os.environ["DATABASE_URL"] = os.environ["ADMIN_DATABASE_URL"]
 
 
-def assign_owner(conn, email: str) -> None:
-    """Create the owner user (an admin) and give them all data that has no owner yet."""
+def make_admin(conn, email: str) -> None:
+    """Create the owner user if needed and make them an admin."""
     owner_id = conn.execute(
         """
         INSERT INTO users (email, is_admin) VALUES (%s, true)
@@ -20,24 +20,7 @@ def assign_owner(conn, email: str) -> None:
         """,
         (email.strip().lower(),),
     ).fetchone()[0]
-    conn.execute(
-        "UPDATE source_connections SET user_id = %s WHERE user_id IS NULL;", (owner_id,)
-    )
-    conn.execute(
-        """
-        UPDATE documents AS d SET user_id = s.user_id
-        FROM source_connections AS s
-        WHERE d.connection_id = s.id AND d.user_id IS NULL;
-        """
-    )
-    conn.execute(
-        """
-        UPDATE chunks AS c SET user_id = d.user_id
-        FROM documents AS d
-        WHERE c.document_id = d.id AND c.user_id IS NULL;
-        """
-    )
-    print(f"Existing data is owned by user id {owner_id}")
+    print(f"Admin user id {owner_id}")
 
 
 with get_connection() as conn:
@@ -46,7 +29,7 @@ with get_connection() as conn:
         conn.execute(sql_path.read_text(encoding="utf-8"))
 
     if os.getenv("OWNER_EMAIL"):
-        assign_owner(conn, os.environ["OWNER_EMAIL"])
+        make_admin(conn, os.environ["OWNER_EMAIL"])
 
     tables = conn.execute(
         """

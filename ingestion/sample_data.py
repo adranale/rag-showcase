@@ -4,8 +4,11 @@
     python -m ingestion.sample_data
     python -m ingestion.embed
 
-The documents have no owner; `OWNER_EMAIL` with ops.init_db assigns them to that user.
+With `OWNER_EMAIL` set (an existing user, e.g. created by ops.init_db) the documents
+belong to that user; otherwise they have no owner and no signed-in user sees them.
 """
+
+import os
 
 import hashlib
 from pathlib import Path
@@ -44,6 +47,30 @@ def ingest_file(path: Path, chunker: PipelineChunker):
             raise RuntimeError("Local source missing. Run python -m ops.init_db first.")
 
         connection_id = source[0]
+        if os.getenv("OWNER_EMAIL"):
+            owner = conn.execute(
+                "SELECT id FROM users WHERE lower(email) = lower(%s);",
+                (os.environ["OWNER_EMAIL"].strip(),),
+            ).fetchone()
+            if owner is None:
+                raise RuntimeError("OWNER_EMAIL is not a user. Run python -m ops.init_db first.")
+            # New documents and chunks inherit the owner of the source (sql/005
+            # triggers); rows loaded before OWNER_EMAIL was set are updated here.
+            conn.execute(
+                "UPDATE source_connections SET user_id = %s WHERE id = %s;",
+                (owner[0], connection_id),
+            )
+            conn.execute(
+                "UPDATE documents SET user_id = %s WHERE connection_id = %s;",
+                (owner[0], connection_id),
+            )
+            conn.execute(
+                """
+                UPDATE chunks SET user_id = %s
+                WHERE document_id IN (SELECT id FROM documents WHERE connection_id = %s);
+                """,
+                (owner[0], connection_id),
+            )
 
         existing = conn.execute(
             """

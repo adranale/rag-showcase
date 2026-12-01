@@ -25,7 +25,7 @@ Each folder is one `source_connections` row. Per file, `documents` stores the re
 - Files that vanished remotely are **tombstoned**: their chunks are deleted (search never returns them) and the row stays with `ingestion_status = 'removed'` and `removed_at`; a file that reappears is re-ingested. Removals are applied only after the listing succeeded and are skipped when the listing is empty (likely a wrong folder or permissions).
 - Files that fail with a transient error are marked `failed` (hidden from search) and retried on the next sync.
 - Files that can never be processed (no text, encrypted, empty, too small for OCR) get status `unsupported` and are skipped, without download or OCR, until their revision changes.
-- Chunks store a `chunking_version` (current generation `lc-recursive-v1-*`) and an `embedding_model`. A sync re-chunks indexed documents whose chunks come from an older generation even when the file did not change (failed and unsupported ones keep the usual retry rules), so after an upgrade the next sync of every user re-downloads and re-indexes their folder (resumable if it times out). Documents that were OCR'd (`ocr-*` versions) are only re-chunked when the file changes, because OCR is billed per page. Embeddings: search only uses chunks of the current model (`app/config.py`). After changing the model run `python -m ingestion.embed`.
+- Chunks store a `chunking_version` (`lc-recursive-v1-*`) and an `embedding_model`; search only uses chunks of the current model (`app/config.py`). After changing the model run `python -m ingestion.embed`. After changing the chunking, existing documents keep their chunks until the file changes; run the **Reset all data** workflow and sync again to re-index everything.
 
 ## Sample data (local development)
 
@@ -36,4 +36,4 @@ python -m ingestion.sample_data   # TXT/Markdown from data/sample/
 python -m ingestion.embed         # embeds new or changed chunks (downloads the model on first run)
 ```
 
-The sample documents have no owner, so no signed-in user sees them; set `OWNER_EMAIL` when running `ops.init_db` to assign them (and any other unowned data) to that user.
+Set `OWNER_EMAIL` (an account created by `ops.init_db`) so the sample documents belong to that user; without it they have no owner and no signed-in user sees them.

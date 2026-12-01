@@ -1,0 +1,102 @@
+name: Reset all data
+
+# Manual trigger only. Deletes ALL indexed documents, chunks, folders, storage
+# connections, sync jobs and chat counters of every user in the Azure deployment
+# (users, admins, invite link, access requests and audit log are kept); see
+# ops/reset_data.py. There is no undo: users connect Dropbox/Google Drive again and
+# sync. Runs ops/reset_data.py as a one-off execution of the rag-admin job (admin
+# connection), after starting PostgreSQL if the idle auto-stop has stopped it.
+on:
+  workflow_dispatch:
+    inputs:
+      suffix:
+        description: Suffix used by the Azure deployment (3-10 chars a-z0-9)
+        required: true
+        type: string
+      resource_group:
+        description: Resource group of the deployment
+        default: rg-rag-showcase
+        type: string
+      confirm:
+        description: Type DELETE-ALL-DATA to delete every user's documents and connections
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: azure-reset-data
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    environment: azure-test
+    env:
+      SUFFIX: ${{ inputs.suffix }}
+      RESOURCE_GROUP: ${{ inputs.resource_group }}
+      SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - name: Check confirmation
+        shell: bash
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "DELETE-ALL-DATA" ]; then
+            echo "::error::Type DELETE-ALL-DATA in the confirm input to run the reset."
+            exit 1
+          fi
+          if ! [[ "$SUFFIX" =~ ^[a-z0-9]{3,10}$ ]]; then
+            echo "::error::Invalid suffix."
+            exit 1
+          fi
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Delete all data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          az config set extension.use_dynamic_install=yes_without_prompt extension.dynamic_install_allow_preview=true | Out-Null
+          $common = @('--resource-group', $env:RESOURCE_GROUP, '--subscription', $env:SUBSCRIPTION_ID)
+          $server = "pg-rag-$env:SUFFIX"
+
+          $state = az postgres flexible-server show @common --name $server --query state --output tsv
+          if ($LASTEXITCODE -ne 0) { throw "PostgreSQL server $server not found." }
+          if ($state -eq 'Stopped') {
+            Write-Host 'Starting the stopped PostgreSQL server...'
+            az postgres flexible-server start @common --name $server --output none
+            if ($LASTEXITCODE -ne 0) { throw 'Starting PostgreSQL failed.' }
+          }
+
+          # rag-api always runs the latest deployed image (the image deploy does not
+          # update rag-admin, whose image may predate ops/reset_data.py).
+          $image = az containerapp show @common --name rag-api --query 'properties.template.containers[0].image' --output tsv
+          if ($LASTEXITCODE -ne 0 -or -not $image) { throw 'App rag-api not found.' }
+          az containerapp job show @common --name rag-admin --query name --output tsv | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Job rag-admin not found (run Azure multi-user setup first).' }
+          # The overrides replace the job's environment, so the admin URL secret is passed again.
+          $execution = az containerapp job start @common --name rag-admin --image $image `
+            --command python --args ops/reset_data.py `
+            --env-vars DATABASE_URL=secretref:db-url CONFIRM_RESET=DELETE-ALL-DATA `
+            --query name --output tsv
+          if ($LASTEXITCODE -ne 0 -or -not $execution) { throw 'Starting the reset failed.' }
+          Write-Host "Reset started ($execution); waiting..."
+
+          $deadline = (Get-Date).AddMinutes(15)
+          do {
+            Start-Sleep -Seconds 15
+            $status = az containerapp job execution show @common --name rag-admin `
+              --job-execution-name $execution --query properties.status --output tsv
+          } while ($status -in @('Running', 'Processing', '') -and (Get-Date) -lt $deadline)
+          if ($status -ne 'Succeeded') {
+            throw "Reset execution $execution ended with status '$status'. Logs: Log Analytics, ContainerAppConsoleLogs_CL."
+          }
+          Write-Host 'All data deleted. Connect Dropbox or Google Drive again in the UI and sync.'

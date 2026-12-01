@@ -31,9 +31,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (lower(email));
 CREATE UNIQUE INDEX IF NOT EXISTS users_identity_key
     ON users (entra_tid, entra_oid) WHERE entra_oid IS NOT NULL;
 
--- Ownership columns. Nullable so that data created before this migration can be
--- assigned to the owner by ops/init_db.py (OWNER_EMAIL); documents and chunks inherit
--- the owner of their parent through the triggers below.
+-- Ownership columns (nullable: local sample data can be unowned); documents and
+-- chunks inherit the owner of their parent through the triggers below.
 ALTER TABLE source_connections
     ADD COLUMN IF NOT EXISTS user_id BIGINT REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE documents
@@ -75,15 +74,6 @@ CREATE TRIGGER documents_inherit_owner BEFORE INSERT OR UPDATE OF connection_id
 DROP TRIGGER IF EXISTS chunks_inherit_owner ON chunks;
 CREATE TRIGGER chunks_inherit_owner BEFORE INSERT OR UPDATE OF document_id
     ON chunks FOR EACH ROW EXECUTE FUNCTION chunks_inherit_owner();
-
-CREATE TABLE IF NOT EXISTS dropbox_credentials (
-    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    refresh_token_encrypted BYTEA NOT NULL,
-    account_id TEXT,
-    folder TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
 
 CREATE TABLE IF NOT EXISTS oauth_states (
     state TEXT PRIMARY KEY,
@@ -131,7 +121,6 @@ CREATE OR REPLACE FUNCTION app_user_id() RETURNS bigint
 ALTER TABLE source_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chunks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE dropbox_credentials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE oauth_states ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_usage ENABLE ROW LEVEL SECURITY;
 
@@ -150,11 +139,6 @@ CREATE POLICY owner_only ON chunks TO rag_runtime
     USING (user_id = (SELECT app_user_id()))
     WITH CHECK (user_id = (SELECT app_user_id()));
 
-DROP POLICY IF EXISTS owner_only ON dropbox_credentials;
-CREATE POLICY owner_only ON dropbox_credentials TO rag_runtime
-    USING (user_id = (SELECT app_user_id()))
-    WITH CHECK (user_id = (SELECT app_user_id()));
-
 DROP POLICY IF EXISTS owner_only ON oauth_states;
 CREATE POLICY owner_only ON oauth_states TO rag_runtime
     USING (user_id = (SELECT app_user_id()))
@@ -167,7 +151,7 @@ CREATE POLICY owner_only ON chat_usage TO rag_runtime
 
 GRANT USAGE ON SCHEMA public TO rag_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-    source_connections, documents, chunks, dropbox_credentials, oauth_states,
+    source_connections, documents, chunks, oauth_states,
     chat_usage, sync_jobs TO rag_runtime;
 -- Users are invited by the owner (ops/manage_users.py); the runtime may only read them
 -- and record the first login.
