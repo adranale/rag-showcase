@@ -311,7 +311,8 @@ def documents_page() -> None:
         "technical access to the database and could in principle read stored text."
     )
     if flash := st.session_state.pop("flash", None):
-        (st.success if flash[0] == "success" else st.error)(flash[1])
+        show = st.success if flash[0] == "success" else st.error
+        show(flash[1])
 
     info, problem = call("GET", "/me")
     if problem:
@@ -377,7 +378,10 @@ def documents_page() -> None:
     left, right = st.columns(2)
     if left.button("Sync now", disabled=not storage["folder"]):
         _, problem = call("POST", "/sync")
-        (st.error(problem) if problem else st.info("Sync started; refresh in a minute."))
+        if problem:
+            st.error(problem)
+        else:
+            st.info("Sync started; refresh in a minute.")
     right.button("Refresh status")
 
     for other in (name for name in available if name != provider):
