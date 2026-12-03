@@ -14,7 +14,7 @@ It is a compact, working reference for a RAG system: hybrid search on PostgreSQL
 
 Good to know:
 - The first request after a quiet period can take 1–3 minutes: the apps scale to zero and the database is stopped when idle. The UI retries for you.
-- Supported files: PDF, TXT, Markdown, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), Google Docs; up to 2000 files per sync.
+- Supported files: PDF, TXT, Markdown, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), Google Docs. Each sync processes up to 2000 new, changed or retryable files; click *Sync now* again to continue larger folders.
 - One folder per user: choosing another folder or provider deletes the documents of the previous one (the app asks first).
 - You can disconnect your storage and delete all your indexed documents at any time (*My documents* → *Remove data*). The operator has technical access to the database; see [limitations](docs/multi-user.md#limitations-read-before-inviting-people).
 

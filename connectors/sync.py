@@ -17,21 +17,27 @@ class SyncResult:
     unsupported: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
     removal_skipped: bool = False
+    remaining: int = 0
 
 
 def sync(
     connector: SourceConnector,
     store: DocumentStore,
     chunker: Chunker,
+    max_files: int | None = None,
 ) -> SyncResult:
     """Make the database mirror the remote folder.
 
     A file is re-ingested only when its remote version changed (or a previous
-    attempt failed). Files that vanished remotely are tombstoned (chunks deleted,
+    attempt failed), processing at most max_files per call when set. Unchanged
+    files do not use the batch budget; retries follow new and changed files.
+    Files that vanished remotely are tombstoned (chunks deleted,
     status 'removed'). Removal only happens after the remote listing completed
     successfully and was not empty, so an API error or a wrong folder never wipes
     the index. Logs never contain file names (they could be personal).
     """
+    if max_files is not None and max_files <= 0:
+        raise ValueError("max_files must be positive.")
     result = SyncResult()
     connection_id = store.ensure_connection(
         connector.provider, connector.account_identifier
@@ -39,6 +45,7 @@ def sync(
     remote_files = {remote.file_id: remote for remote in connector.list_files()}
     known = store.documents(connection_id)
 
+    pending = []
     for file_id, remote in remote_files.items():
         stored = known.get(file_id)
         if (
@@ -48,6 +55,18 @@ def sync(
         ):
             result.skipped.append(file_id)
             continue
+        pending.append(remote)
+
+    pending.sort(
+        key=lambda remote: bool(
+            known.get(remote.file_id) and known[remote.file_id].status == "failed"
+        )
+    )
+    batch = pending if max_files is None else pending[:max_files]
+    result.remaining = len(pending) - len(batch)
+    for remote in batch:
+        file_id = remote.file_id
+        stored = known.get(file_id)
         try:
             document = chunker.chunk(remote.kind, connector.download(remote))
             if (
@@ -85,6 +104,6 @@ def sync(
         store.remove(connection_id, gone)
         result.removed = gone
 
-    if not result.failed:
+    if not result.failed and not result.remaining:
         store.mark_synced(connection_id)
     return result

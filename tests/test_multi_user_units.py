@@ -6,8 +6,6 @@ from fastapi.testclient import TestClient
 
 from app import auth, crypto, quota, users
 from app.main import app
-from connectors.base import ConnectorError, RemoteFile
-from connectors.limits import LimitedConnector
 from ui.start import build_secrets
 
 SECRET = "s" * 40
@@ -90,26 +88,6 @@ def test_crypto_requires_key(monkeypatch):
     monkeypatch.delenv("TOKEN_ENCRYPTION_KEY", raising=False)
     with pytest.raises(crypto.CryptoError):
         crypto.encrypt("x")
-
-
-class FakeConnector:
-    provider = "dropbox"
-    account_identifier = "/f"
-
-    def __init__(self, count):
-        self.files = [RemoteFile(f"id:{i}", f"{i}.txt", "r", "text", None) for i in range(count)]
-
-    def list_files(self):
-        return iter(self.files)
-
-    def download(self, remote):
-        return b"x"
-
-
-def test_limited_connector_never_truncates():
-    assert len(list(LimitedConnector(FakeConnector(3), 3).list_files())) == 3
-    with pytest.raises(ConnectorError):
-        list(LimitedConnector(FakeConnector(4), 3).list_files())
 
 
 def test_ui_secrets_are_valid_toml_and_default_to_consumers():

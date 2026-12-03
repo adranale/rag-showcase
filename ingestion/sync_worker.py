@@ -14,7 +14,6 @@ from app.db import get_connection
 from app.oauth import OAuthError
 from connectors.base import ConnectorError
 from connectors.chunking import PipelineChunker
-from connectors.limits import LimitedConnector
 from connectors.store import PostgresStore
 from connectors.sync import sync
 
@@ -31,10 +30,14 @@ def run_job(job: dict, load_model) -> bool:
 
         credentials = storage.load_credentials(user_id)
         if credentials is None or credentials.folder is None:
-            raise ConnectorError("Connect Dropbox or Google Drive and choose a folder first.")
+            raise ConnectorError(
+                "Connect Dropbox or Google Drive and choose a folder first."
+            )
 
-        connector = LimitedConnector(storage.source_for(credentials), row[0])
-        result = sync(connector, PostgresStore(user_id), PipelineChunker())
+        connector = storage.source_for(credentials)
+        result = sync(
+            connector, PostgresStore(user_id), PipelineChunker(), max_files=row[0]
+        )
 
         embedded = 0
         with get_connection(user_id) as conn:
@@ -46,10 +49,17 @@ def run_job(job: dict, load_model) -> bool:
             "failed": len(result.failed),
             "unsupported": len(result.unsupported),
             "embedded_chunks": embedded,
+            "remaining": result.remaining,
         }
-        message = (
-            "Some files failed and are retried on the next sync." if result.failed else None
-        )
+        messages = []
+        if result.remaining:
+            messages.append(
+                f"The batch limit is {row[0]} files. Files remaining to sync: "
+                f"{result.remaining}. Click Sync now again to continue."
+            )
+        if result.failed:
+            messages.append("Some files failed and are retried on the next sync.")
+        message = " ".join(messages) or None
         jobs.finish(job["id"], not result.failed, message, summary)
         return not result.failed
     except (ConnectorError, OAuthError, crypto.CryptoError) as exc:

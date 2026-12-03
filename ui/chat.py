@@ -367,12 +367,18 @@ def documents_page() -> None:
     )
     folder_controls(provider, storage)
 
-    st.caption(f"Limit: {info['files_per_sync']} files per sync.")
+    st.caption(
+        f"Batch limit: {info['files_per_sync']} new, changed or retryable files per sync. "
+        "Unchanged files do not count."
+    )
     sync = info["sync"]
     if sync:
         line = f"Last sync: {sync['status']}"
         if sync.get("message"):
-            line += f" - {sync['message']}"
+            if (sync.get("summary") or {}).get("remaining"):
+                st.warning(sync["message"])
+            else:
+                line += f" - {sync['message']}"
         st.caption(line)
 
     left, right = st.columns(2)
