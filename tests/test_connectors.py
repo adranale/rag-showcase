@@ -1,4 +1,7 @@
 import json
+from contextlib import nullcontext
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import httpx
 import pytest
@@ -317,6 +320,122 @@ def test_sync_skips_reingest_when_only_version_changed():
     assert store.docs["a"]["version"] == "5"
 
 
+@pytest.mark.parametrize("provider", ["dropbox", "google_drive"])
+def test_sync_batches_continue_without_removing_deferred_files(provider):
+    store = MemoryStore()
+    sync(
+        FakeConnector([remote("gone", "1"), remote("c", "1")]),
+        store,
+        FakeChunker(),
+    )
+    store.synced = 0
+    connector = FakeConnector(
+        [remote("a", "1"), remote("b", "2"), remote("c", "3")]
+    )
+    connector.provider = provider
+
+    first = sync(connector, store, FakeChunker(), max_files=2)
+
+    assert first.ingested == ["a", "b"] and first.remaining == 1
+    assert first.removed == ["gone"]
+    assert store.docs["c"]["status"] == "pending"
+    assert store.docs["c"]["version"] == "1" and store.synced == 0
+
+    second = sync(connector, store, FakeChunker(), max_files=2)
+
+    assert second.ingested == ["c"] and second.remaining == 0
+    assert second.skipped == ["a", "b"] and second.removed == []
+    assert connector.downloads == ["a", "b", "c"] and store.synced == 1
+
+
+def test_sync_batches_prioritize_unattempted_files_over_failures():
+    store = MemoryStore()
+    connector = FakeConnector(
+        [remote("a", "1"), remote("b", "2"), remote("c", "3")],
+        fail_ids={"a"},
+    )
+    first = sync(connector, store, FakeChunker(), max_files=1)
+    second = sync(connector, store, FakeChunker(), max_files=1)
+    third = sync(connector, store, FakeChunker(), max_files=1)
+
+    assert first.failed == ["a"] and first.remaining == 2
+    assert second.ingested == ["b"] and second.remaining == 2
+    assert third.ingested == ["c"] and third.remaining == 1
+    assert connector.downloads == ["a", "b", "c"]
+
+    connector.fail_ids.clear()
+    retry = sync(connector, store, FakeChunker(), max_files=1)
+    assert retry.ingested == ["a"] and retry.remaining == 0
+
+
+def test_sync_batch_counts_same_content_updates_and_permanent_failures():
+    from connectors.base import PermanentDocumentError
+
+    class Unreadable(FakeChunker):
+        def chunk(self, kind, data):
+            raise PermanentDocumentError("No text.")
+
+    store = MemoryStore()
+    sync(FakeConnector([remote("a", "1")]), store, FakeChunker())
+    connector = FakeConnector([remote("a", "12"), remote("b", "2")])
+    first = sync(connector, store, FakeChunker(), max_files=1)
+    assert first.skipped == ["a"] and first.remaining == 1
+    assert connector.downloads == ["a"]
+
+    second = sync(connector, store, Unreadable(), max_files=1)
+    assert second.unsupported == ["b"] and second.remaining == 0
+    again = sync(connector, store, Unreadable(), max_files=1)
+    assert again.skipped == ["a", "b"] and again.remaining == 0
+    assert connector.downloads == ["a", "b"]
+
+
+@pytest.mark.parametrize("fail_ids", [(), ("a",)])
+def test_worker_reports_batch_warning_and_embeds_before_finishing(monkeypatch, fail_ids):
+    from ingestion import sync_worker
+
+    store = MemoryStore()
+    connector = FakeConnector(
+        [remote("a", "1"), remote("b", "2"), remote("c", "3")],
+        fail_ids=fail_ids,
+    )
+    connection = Mock()
+    connection.execute.return_value.fetchone.return_value = (2, "active")
+    monkeypatch.setattr(
+        sync_worker, "get_connection", lambda *args: nullcontext(connection)
+    )
+    monkeypatch.setattr(
+        sync_worker.storage,
+        "load_credentials",
+        lambda user_id: SimpleNamespace(folder="/docs"),
+    )
+    monkeypatch.setattr(sync_worker.storage, "source_for", lambda credentials: connector)
+    monkeypatch.setattr(sync_worker, "PostgresStore", lambda user_id: store)
+    monkeypatch.setattr(sync_worker, "PipelineChunker", FakeChunker)
+    embed = Mock(return_value=4)
+    monkeypatch.setattr(sync_worker, "_embed", embed)
+    finish = Mock()
+    monkeypatch.setattr(sync_worker.jobs, "finish", finish)
+    job = {"id": 8, "user_id": 1}
+    load_model = Mock()
+
+    assert sync_worker.run_job(job, load_model) is (not fail_ids)
+    embed.assert_called_once_with(connection, load_model)
+    job_id, ok, message, summary = finish.call_args.args
+    assert job_id == 8 and ok is (not fail_ids)
+    assert summary["remaining"] == 1 and summary["embedded_chunks"] == 4
+    assert summary["ingested"] == 2 - len(fail_ids)
+    assert summary["failed"] == len(fail_ids)
+    assert "Files remaining to sync: 1." in message
+    assert "Click Sync now again" in message
+    assert ("Some files failed" in message) is bool(fail_ids)
+
+    connector.fail_ids.clear()
+    assert sync_worker.run_job(job, load_model)
+    _, ok, message, summary = finish.call_args.args
+    assert ok and message is None and summary["remaining"] == 0
+    assert len(store.docs) == 3 and store.synced == 1
+
+
 def test_sync_marks_removed_files():
     store = MemoryStore()
     sync(FakeConnector([remote("a", "1"), remote("b", "2")]), store, FakeChunker())
@@ -377,11 +496,12 @@ def test_listing_error_does_not_remove_anything():
 
     class Broken(FakeConnector):
         def list_files(self):
+            yield remote("new", "2")
             raise ConnectorError("api down")
 
     with pytest.raises(ConnectorError):
-        sync(Broken([]), store, FakeChunker())
-    assert store.docs["a"]["status"] == "pending"
+        sync(Broken([]), store, FakeChunker(), max_files=1)
+    assert list(store.docs) == ["a"] and store.docs["a"]["status"] == "pending"
 
 
 def test_failed_log_line_never_contains_the_file_path(capsys):
