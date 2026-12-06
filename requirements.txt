@@ -57,7 +57,7 @@ ollama==0.6.3
 openai==3.60.0
 openpyxl==3.1.5
 opentelemetry-api==1.45.2
-opentelemetry-exporter-http-transport==0.66b2
+opentelemetry-exporter-http-transport==0.66b3
 opentelemetry-exporter-otlp-common==0.66b2
 opentelemetry-exporter-otlp-proto-common==1.45.2
 opentelemetry-exporter-otlp-proto-http==1.45.2
