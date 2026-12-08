@@ -33,7 +33,7 @@ concurrency:
 jobs:
   reset:
     runs-on: ubuntu-latest
-    environment: azure-test
+    environment: production-deployment
     env:
       SUFFIX: ${{ inputs.suffix }}
       RESOURCE_GROUP: ${{ inputs.resource_group }}

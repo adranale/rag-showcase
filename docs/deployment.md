@@ -59,7 +59,7 @@ flowchart LR
 - **Preflight** (`deploy/azure.ps1 -PreflightOnly`): creates nothing. Checks tools, the explicitly given subscription, region, PostgreSQL restriction, names, image pullability and platform, and OpenAI model/SKU quota. `-ProbePostgres` proves PostgreSQL can really be created by creating and deleting a throwaway server.
 - **Provisioning** (`deploy/azure.ps1`, run locally by a subscription owner): resource group → PostgreSQL + `VECTOR` extension + database + firewall → Azure OpenAI account and deployment → Container Apps environment → API app (internal) → UI app (public). Generated secrets are saved to `.env.azure` first, never printed, and stored as Container Apps secrets. Every `az` call goes through a helper that adds `--subscription`, uses a safe operation label and redacts secrets in errors.
 - **Ingestion**: users connect Dropbox or Google Drive in the UI; the `rag-sync` job indexes their folder (see [ingestion.md](ingestion.md)). For a test without storage, `ops.init_db` → `ingestion.sample_data` → `ingestion.embed` can load the sample documents from your machine (needs outbound port 5432 and the `allow-my-ip` firewall rule; set `OWNER_EMAIL` so they belong to that account).
-- **Authentication to Azure from CI**: OIDC federated credential bound to the `azure-test` GitHub environment, which requires a reviewer's approval for every run. No Azure password is stored in GitHub.
+- **Authentication to Azure from CI**: OIDC federated credential bound to the `production-deployment` GitHub environment, which requires a reviewer's approval for every run. No Azure password is stored in GitHub.
 - **Teardown**: manual only, from your machine (see Cleanup).
 - **Idle auto-stop** (optional, `deploy/azure-autostop.ps1`): a scheduled job stops PostgreSQL after 30 idle minutes; the API starts it again on demand (managed identities, Contributor on the server only).
 
@@ -82,7 +82,7 @@ Commands below use PowerShell 7 (`pwsh`) on macOS (`brew install powershell azur
 ### 1. Image
 The `Build and deploy image` workflow builds `linux/amd64` and pushes `ghcr.io/adranale/rag-showcase:<full-commit-sha>` for every push to `main` / `azure-deployment` that touches the app, `Dockerfile`, `requirements.txt` or the workflow (run it manually via *workflow_dispatch* otherwise). `latest` is only updated from `main`. The script defaults to the image of your current commit; pass `-Image ghcr.io/adranale/rag-showcase:<sha>` to use another one. After the first run set the package to **Public** (GitHub → Packages → Package settings), because Container Apps pull anonymously. The image contains no secrets.
 
-On pushes to `main` the workflow then runs a **deploy** job (environment `azure-test`, so it waits for your approval) that updates `rag-api`, `rag-ui` and `rag-idle-stop` to the new SHA tag. The suffix comes from the `AZURE_SUFFIX` variable of that environment; a manual run can override it and can skip the deploy (`deploy` = false). Other branches only build.
+On pushes to `main` the workflow then runs a **deploy** job (environment `production-deployment`, so it waits for your approval) that updates `rag-api`, `rag-ui` and `rag-idle-stop` to the new SHA tag. The suffix comes from the `AZURE_SUFFIX` variable of that environment; a manual run can override it and can skip the deploy (`deploy` = false). Other branches only build.
 
 ### 2. Safe checks (create nothing)
 ```powershell
@@ -139,10 +139,10 @@ $sub = '<subscription-id>'
 az ad app create --display-name rag-showcase-github --query appId -o tsv        # -> <client-id>
 az ad sp create --id <client-id>
 az role assignment create --assignee <client-id> --role Contributor --scope /subscriptions/$sub
-az ad app federated-credential create --id <client-id> --parameters '{"name":"github-azure-test","issuer":"https://token.actions.githubusercontent.com","subject":"<subject>","audiences":["api://AzureADTokenExchange"]}'
+az ad app federated-credential create --id <client-id> --parameters '{"name":"github-production-deployment","issuer":"https://token.actions.githubusercontent.com","subject":"<subject>","audiences":["api://AzureADTokenExchange"]}'
 ```
-`<subject>` is `repo:adranale/rag-showcase:environment:azure-test`. If the login fails with `AADSTS700213` and the error shows a different subject, the repository uses ID-based OIDC claims (`repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:azure-test`): use exactly the subject shown in that error message.
-In GitHub: Settings → Environments → create `azure-test` (add yourself as required reviewer), and add these **environment secrets**:
+`<subject>` is `repo:adranale/rag-showcase:environment:production-deployment`. If the login fails with `AADSTS700213` and the error shows a different subject, the repository uses ID-based OIDC claims (`repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:production-deployment`): use exactly the subject shown in that error message.
+In GitHub: Settings → Environments → create `production-deployment` (add yourself as required reviewer and restrict deployment branches to `main`), and add these **environment secrets**:
 
 | Secret | Value |
 |---|---|
@@ -151,6 +151,8 @@ In GitHub: Settings → Environments → create `azure-test` (add yourself as re
 | `AZURE_SUBSCRIPTION_ID` | the NGO subscription ID |
 
 and the variable `AZURE_SUFFIX` (deployment suffix used by **Build and deploy image**). The secrets for **Azure multi-user setup** are listed in [Upgrade to multi-user mode](#upgrade-to-multi-user-mode).
+
+**Migrating the former `azure-test` environment:** GitHub does not provide an in-place environment rename through its REST or GraphQL APIs, and stored secret values cannot be read back. Create the protected replacement first, copy its variables, re-enter the existing secrets and add an Azure federated credential with the new environment subject (preserving any ID-based repository prefix). Only then merge the workflow changes. Keep the old environment and OIDC credential until pending old runs finish and a deployment through the replacement succeeds; do not delete them during preparation.
 
 If `.env.azure` is lost, the credentials can be read from the Container Apps secrets (`az containerapp secret show --name rag-api --resource-group <rg> --secret-name db-url --show-values`).
 
@@ -181,7 +183,7 @@ pwsh ./deploy/azure-multiuser.ps1 -SubscriptionId <id> -Suffix <x> -Image ghcr.i
 # add -EmailNotifications to e-mail admins about access requests (see below)
 ```
 
-It creates the manual jobs `rag-migrate` (schema, `rag_runtime` role, admin account), `rag-sync` (worker) and `rag-admin` (`ops/manage_users.py`); runs the migration and only then switches `rag-api` (connects as `rag_runtime` via the new `db-runtime-url` secret; user-token, token-encryption, Dropbox and Google settings; system identity with `Container Apps Jobs Operator` on `rag-sync`, which needs Owner/User Access Administrator, otherwise it prints the exact command) and `rag-ui` (`python ui/start.py`, Microsoft login, `APP_PASSWORD` removed). Generated secrets are saved to the git-ignored `.env.azure.v2` (never rotated on rerun; rotating `TOKEN_ENCRYPTION_KEY` makes stored Dropbox/Google tokens unreadable). The workflow **Azure multi-user setup** (`azure-multiuser.yml`, environment `azure-test`, preflight by default) does the same from GitHub; add the secrets `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `OWNER_EMAIL`, optionally `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (both or neither; without them only Dropbox is offered) and the variable `MS_TENANT`.
+It creates the manual jobs `rag-migrate` (schema, `rag_runtime` role, admin account), `rag-sync` (worker) and `rag-admin` (`ops/manage_users.py`); runs the migration and only then switches `rag-api` (connects as `rag_runtime` via the new `db-runtime-url` secret; user-token, token-encryption, Dropbox and Google settings; system identity with `Container Apps Jobs Operator` on `rag-sync`, which needs Owner/User Access Administrator, otherwise it prints the exact command) and `rag-ui` (`python ui/start.py`, Microsoft login, `APP_PASSWORD` removed). Generated secrets are saved to the git-ignored `.env.azure.v2` (never rotated on rerun; rotating `TOKEN_ENCRYPTION_KEY` makes stored Dropbox/Google tokens unreadable). The workflow **Azure multi-user setup** (`azure-multiuser.yml`, environment `production-deployment`, preflight by default) does the same from GitHub; add the secrets `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `OWNER_EMAIL`, optionally `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (both or neither; without them only Dropbox is offered) and the variable `MS_TENANT`.
 
 **Releases with a schema change** (e.g. `sql/007_storage_providers.sql`, Google Drive): the API of the new image needs the new tables, and the image-deploy workflow does not migrate. After merging, run **Azure multi-user setup** with the new image tag and `run_migration` *before* approving the deploy job of **Build and deploy image**; the script migrates first and then moves `rag-api`, `rag-ui` and `rag-sync` to the image.
 
@@ -200,7 +202,7 @@ Invite users with the invite link on the **Admin** page (the `OWNER_EMAIL` accou
 
 ## Reset all data
 
-The manual workflow **Reset all data** (`reset-data.yml`, environment `azure-test`) deletes every user's documents, chunks, folders, storage connections, sync jobs and chat counters; users, admins, the invite link, access requests and the audit log are kept. It only runs when the `confirm` input is exactly `DELETE-ALL-DATA`, starts PostgreSQL if auto-stop had stopped it, and runs `ops/reset_data.py` as a one-off execution of the `rag-admin` job (admin connection). There is no undo. Afterwards each user connects Dropbox or Google Drive again on *My documents* and syncs. The apps stay authorized at Dropbox/Google until a user removes them there or connects again. Locally: `CONFIRM_RESET=DELETE-ALL-DATA python -m ops.reset_data` with the admin `DATABASE_URL`.
+The manual workflow **Reset all data** (`reset-data.yml`, environment `production-deployment`) deletes every user's documents, chunks, folders, storage connections, sync jobs and chat counters; users, admins, the invite link, access requests and the audit log are kept. It only runs when the `confirm` input is exactly `DELETE-ALL-DATA`, starts PostgreSQL if auto-stop had stopped it, and runs `ops/reset_data.py` as a one-off execution of the `rag-admin` job (admin connection). There is no undo. Afterwards each user connects Dropbox or Google Drive again on *My documents* and syncs. The apps stay authorized at Dropbox/Google until a user removes them there or connects again. Locally: `CONFIRM_RESET=DELETE-ALL-DATA python -m ops.reset_data` with the admin `DATABASE_URL`.
 
 ## Cleanup
 This deletes **everything** in the resource group, including the database and its data. Be sure the name is the resource group created by this script:

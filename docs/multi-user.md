@@ -47,7 +47,7 @@ Register an **Entra app** (redirect URI `<ui-url>/oauth2callback`, web platform,
 
 1. In the [Google Cloud console](https://console.cloud.google.com/) create a project and enable the **Google Drive API**.
 2. **Google Auth Platform → Branding / Audience:** user type **External**; app name, support e-mail and contact address. **Data access:** add the scopes `openid`, `.../auth/userinfo.email` and `.../auth/drive.readonly`.
-3. **Clients → Create client:** type *Web application*, authorized redirect URI `https://<ui-fqdn>/` (and `http://localhost:8501/` for local use). Set `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (environment `azure-test` secrets for the workflow) and run **Azure multi-user setup**; it sets `GOOGLE_REDIRECT_URI` itself.
+3. **Clients → Create client:** type *Web application*, authorized redirect URI `https://<ui-fqdn>/` (and `http://localhost:8501/` for local use). Set `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (environment `production-deployment` secrets for the workflow) and run **Azure multi-user setup**; it sets `GOOGLE_REDIRECT_URI` itself.
 4. **Publishing status** (Audience page): `drive.readonly` is a *restricted* scope.
    - *Testing*: only the Google accounts listed as test users (max. 100) can connect, and Google lets their refresh tokens **expire after 7 days**, so users have to reconnect weekly.
    - *In production* without verification: anyone can connect, but Google shows "Google hasn't verified this app" (users continue via *Advanced*), and at most **100 users** can ever connect. Check in the console that Google does not block the unverified app for this scope.
