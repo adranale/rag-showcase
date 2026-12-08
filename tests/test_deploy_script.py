@@ -63,6 +63,7 @@ def test_workflow_builds_amd64_and_tags_latest_only_on_default_branch():
 
     assert "platforms: linux/amd64" in text
     assert "is_default_branch" in text
+    assert "environment: production-deployment" in text
 
 
 def test_script_is_resumable_without_rotating_credentials(script_text):
@@ -132,7 +133,7 @@ def test_multiuser_script_is_safe_and_ordered():
 def test_multiuser_workflow_is_pinned_and_environment_protected():
     text = (WORKFLOW.parent / "azure-multiuser.yml").read_text(encoding="utf-8")
 
-    assert "environment: azure-test" in text
+    assert "environment: production-deployment" in text
     assert "preflight_only" in text and "default: true" in text
     for line in text.splitlines():
         if "uses:" in line:
@@ -184,7 +185,7 @@ def test_reset_data_refuses_without_confirmation(monkeypatch):
 def test_reset_workflow_is_confirmed_protected_and_pinned():
     text = (WORKFLOW.parent / "reset-data.yml").read_text(encoding="utf-8")
 
-    assert "environment: azure-test" in text
+    assert "environment: production-deployment" in text
     assert "workflow_dispatch" in text and "push:" not in text
     # The typed confirmation is checked before anything touches Azure.
     assert text.index('!= "DELETE-ALL-DATA"') < text.index("azure/login@")

@@ -1,8 +1,8 @@
 name: Build and deploy image
 
 # Builds the image and, on main only, rolls rag-api, rag-ui and rag-idle-stop out to
-# the Azure deployment. The deploy job waits for approval of the azure-test environment.
-# The deployment suffix comes from the AZURE_SUFFIX variable (azure-test environment)
+# the Azure deployment. The deploy job waits for approval of production-deployment.
+# The deployment suffix comes from the AZURE_SUFFIX variable (production-deployment)
 # or the "suffix" input of a manual run. Manual runs on other branches only build.
 on:
   push:
@@ -72,7 +72,7 @@ jobs:
     needs: build
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy) }}
     runs-on: ubuntu-latest
-    environment: azure-test
+    environment: production-deployment
     concurrency:
       group: azure-deploy
       cancel-in-progress: false
@@ -93,7 +93,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:SUFFIX -notmatch '^[a-z0-9]{3,10}$') {
-            throw 'Set the AZURE_SUFFIX variable (azure-test environment) or the suffix input.'
+            throw 'Set the AZURE_SUFFIX variable (production-deployment environment) or the suffix input.'
           }
           az config set extension.use_dynamic_install=yes_without_prompt extension.dynamic_install_allow_preview=true | Out-Null
           foreach ($app in 'rag-api', 'rag-ui') {
