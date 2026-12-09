@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from connectors.base import (
@@ -18,6 +19,8 @@ class SyncResult:
     removed: list[str] = field(default_factory=list)
     removal_skipped: bool = False
     remaining: int = 0
+    attempted: int = 0
+    connection_id: int | None = None
 
 
 def sync(
@@ -25,6 +28,9 @@ def sync(
     store: DocumentStore,
     chunker: Chunker,
     max_files: int | None = None,
+    should_stop: Callable[[], bool] | None = None,
+    progress: Callable[[], None] | None = None,
+    mark_complete: bool = True,
 ) -> SyncResult:
     """Make the database mirror the remote folder.
 
@@ -42,6 +48,7 @@ def sync(
     connection_id = store.ensure_connection(
         connector.provider, connector.account_identifier
     )
+    result.connection_id = connection_id
     remote_files = {remote.file_id: remote for remote in connector.list_files()}
     known = store.documents(connection_id)
 
@@ -63,8 +70,11 @@ def sync(
         )
     )
     batch = pending if max_files is None else pending[:max_files]
-    result.remaining = len(pending) - len(batch)
+    attempted = 0
     for remote in batch:
+        if should_stop and should_stop():
+            break
+        attempted += 1
         file_id = remote.file_id
         stored = known.get(file_id)
         try:
@@ -91,6 +101,12 @@ def sync(
             else:
                 store.mark_failed(connection_id, remote)
                 result.failed.append(file_id)
+        finally:
+            if progress:
+                progress()
+
+    result.remaining = len(pending) - attempted
+    result.attempted = attempted
 
     gone = [
         file_id
@@ -104,6 +120,6 @@ def sync(
         store.remove(connection_id, gone)
         result.removed = gone
 
-    if not result.failed and not result.remaining:
+    if mark_complete and not result.failed and not result.remaining:
         store.mark_synced(connection_id)
     return result

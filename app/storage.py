@@ -13,7 +13,8 @@ from typing import NamedTuple
 
 import httpx
 
-from app import crypto, dropbox_oauth, gdrive_oauth
+from app import crypto, dropbox_oauth, gdrive_oauth, jobs
+from app.config import MODEL_NAME
 from app.db import get_connection
 from app.oauth import OAuthError
 from app.users import User
@@ -132,6 +133,7 @@ def complete_authorization(user: User, code: str, state: str) -> str:
 
     previous = load_credentials(user.id)
     with get_connection(user.id) as conn:
+        jobs.lock_user_for_change(conn, user.id)
         # Reconnecting the same provider keeps the folder; another provider starts over
         # (the switch was confirmed when the authorization was started).
         conn.execute(
@@ -183,6 +185,7 @@ def set_folder(user: User, value: str, confirm_delete: bool = False) -> dict:
     module = _module(credentials.provider)
     folder, name = module.resolve_folder(credentials.refresh_token, value)
     with get_connection(user.id) as conn:
+        jobs.lock_user_for_change(conn, user.id)
         affected = _documents_outside(conn, user.id, credentials.provider, folder)
         if affected and not confirm_delete:
             raise ConfirmationRequired(affected)
@@ -204,12 +207,13 @@ def _revoke(credentials: Credentials) -> None:
 
 def disconnect(user: User, delete_documents: bool) -> None:
     credentials = load_credentials(user.id)
-    if credentials is not None:
-        _revoke(credentials)
     with get_connection(user.id) as conn:
+        jobs.lock_user_for_change(conn, user.id)
         conn.execute("DELETE FROM storage_credentials WHERE user_id = %s;", (user.id,))
         if delete_documents:
             conn.execute("DELETE FROM source_connections WHERE user_id = %s;", (user.id,))
+    if credentials is not None:
+        _revoke(credentials)
 
 
 def status(user: User) -> dict:
@@ -222,15 +226,28 @@ def status(user: User) -> dict:
         counts = conn.execute(
             """
             SELECT count(*) FILTER (WHERE ingestion_status = 'indexed'),
-                   count(*) FILTER (WHERE ingestion_status IN ('failed', 'unsupported')),
+                   count(*) FILTER (WHERE ingestion_status = 'failed'),
+                   count(*) FILTER (WHERE ingestion_status = 'unsupported'),
                    max(indexed_at)
             FROM documents WHERE user_id = %s;
             """,
             (user.id,),
         ).fetchone()
-        chunk_count = conn.execute(
-            "SELECT count(*) FROM chunks WHERE user_id = %s;", (user.id,)
-        ).fetchone()[0]
+        chunk_count, pending_chunks = conn.execute(
+            """
+            SELECT count(*) FILTER (
+                       WHERE d.ingestion_status = 'indexed'
+                         AND c.embedding IS NOT NULL AND c.embedding_model = %s),
+                   count(*) FILTER (
+                       WHERE d.ingestion_status = 'pending'
+                          OR (d.ingestion_status = 'indexed'
+                              AND (c.embedding IS NULL
+                                   OR c.embedding_model IS DISTINCT FROM %s)))
+            FROM chunks AS c JOIN documents AS d ON d.id = c.document_id
+            WHERE c.user_id = %s;
+            """,
+            (MODEL_NAME, MODEL_NAME, user.id),
+        ).fetchone()
         # Indexed folders (they stay listed after a disconnect without deletion).
         sources = conn.execute(
             """
@@ -253,9 +270,12 @@ def status(user: User) -> dict:
         "folder": folder,
         "folder_name": folder_name,
         "documents_indexed": counts[0],
-        "documents_skipped": counts[1],
-        "last_indexed_at": counts[2],
+        "documents_skipped": counts[1] + counts[2],
+        "documents_failed": counts[1],
+        "documents_unsupported": counts[2],
+        "last_indexed_at": counts[3],
         "chunks": chunk_count,
+        "pending_chunks": pending_chunks,
         "sources": [
             {
                 "provider": source[0],

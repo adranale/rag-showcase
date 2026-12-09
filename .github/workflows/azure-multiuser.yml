@@ -1,7 +1,7 @@
 name: Azure multi-user setup
 
 # Manual trigger only. Upgrades an existing deployment to multi-user mode:
-# creates/updates the rag-migrate, rag-sync and rag-admin jobs and reconfigures rag-api
+# creates/updates the rag-migrate, rag-sync, rag-sync-dispatch and rag-admin jobs and reconfigures rag-api
 # and rag-ui (see deploy/azure-multiuser.ps1). Preflight only by default. The CI identity
 # is scoped to the resource group and normally cannot create role assignments: the script
 # then warns, and the "Container Apps Jobs Operator" role must be granted manually
@@ -27,7 +27,7 @@ on:
         default: true
         type: boolean
       run_migration:
-        description: Run the schema migration job (before switching the apps)
+        description: Run the schema migration job (required when applying)
         default: true
         type: boolean
       email_notifications:

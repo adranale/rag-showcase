@@ -6,10 +6,13 @@ Env: POSTGRES_RESOURCE_ID, API_APP_RESOURCE_ID, IDLE_MINUTES (default 30).
 
 import os
 import sys
+import time
 
-from app import azure_arm
+from app import azure_arm, jobs
+from app.db import get_connection
 
 METRIC_SLACK_MINUTES = 5
+STOP_CONFIRM_SECONDS = 240
 
 
 def run(server_id: str, app_id: str, idle_minutes: int) -> str:
@@ -17,6 +20,19 @@ def run(server_id: str, app_id: str, idle_minutes: int) -> str:
     if state != "Ready":
         return f"server state is {state}; nothing to do"
 
+    if os.getenv("SYNC_GUARD_ENABLED") == "1":
+        with get_connection() as conn:
+            jobs.lock_stop_gate(conn)
+            if conn.execute(
+                "SELECT EXISTS (SELECT 1 FROM sync_jobs "
+                "WHERE status IN ('queued', 'running'));"
+            ).fetchone()[0]:
+                return "sync work is queued or running; keeping the server running"
+            return _stop_if_idle(server_id, app_id, idle_minutes, confirm=True)
+    return _stop_if_idle(server_id, app_id, idle_minutes, confirm=False)
+
+
+def _stop_if_idle(server_id: str, app_id: str, idle_minutes: int, *, confirm: bool) -> str:
     requests = azure_arm.request_count(app_id, idle_minutes)
     if requests > 0:
         return f"{requests} API request(s) in the last {idle_minutes} min; keeping the server running"
@@ -28,6 +44,12 @@ def run(server_id: str, app_id: str, idle_minutes: int) -> str:
         return f"server up for about {uptime} min, less than {idle_minutes}; keeping it running"
 
     azure_arm.stop_server(server_id)
+    if confirm:
+        deadline = time.monotonic() + STOP_CONFIRM_SECONDS
+        while azure_arm.server_state(server_id) == "Ready":
+            if time.monotonic() >= deadline:
+                raise RuntimeError("PostgreSQL did not begin stopping before the deadline")
+            time.sleep(5)
     return f"no API requests for {idle_minutes} min; stop requested"
 
 

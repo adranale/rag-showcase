@@ -37,6 +37,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $jobName = 'rag-idle-stop'
+$script:runtimeUrl = ''
 
 # Runs `az <args>`; $Label is a safe description used in errors (arguments are never printed).
 function Invoke-Az {
@@ -46,6 +47,7 @@ function Invoke-Az {
     if ($LASTEXITCODE -ne 0) {
         $lines = @($output | ForEach-Object { "$_" } | Where-Object { $_.Trim() })
         $detail = @($lines | Where-Object { $_ -match '^(ERROR|error:)|\(\w+\)' } | Select-Object -First 5) -join "`n"
+        if ($script:runtimeUrl) { $detail = $detail.Replace($script:runtimeUrl, '***') }
         throw "Azure CLI step failed: $label (exit code $LASTEXITCODE).`n$detail"
     }
     ($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } |
@@ -117,7 +119,7 @@ if ($jobExists) {
     # The command is set again so existing jobs move to the current entry point.
     Invoke-Az 'update idle-stop job' containerapp job update --resource-group $ResourceGroup --name $jobName `
         --image $Image --cron-expression $Schedule --command python --args ops/idle_stop.py `
-        --replace-env-vars @envVars --output none | Out-Null
+        --set-env-vars @envVars --output none | Out-Null
 }
 else {
     Invoke-Az 'create idle-stop job' containerapp job create --resource-group $ResourceGroup --name $jobName `
@@ -125,6 +127,21 @@ else {
         --replica-timeout 300 --replica-retry-limit 0 --replica-completion-count 1 --parallelism 1 `
         --image $Image --cpu 0.25 --memory 0.5Gi --command python --args ops/idle_stop.py `
         --env-vars @envVars --mi-system-assigned --output none | Out-Null
+}
+# Multi-user deployments store the runtime connection on rag-api. The guard
+# must survive rerunning this script and must also be enabled on first creation.
+try {
+    $script:runtimeUrl = Invoke-Az 'read runtime database secret' containerapp secret show `
+        --resource-group $ResourceGroup --name rag-api --secret-name db-runtime-url --query value --output tsv
+}
+catch {
+    if ("$_" -notmatch 'NotFound|not found|could not be found|does not exist|SecretNotFound|does not have a secret') { throw }
+}
+if ($script:runtimeUrl) {
+    Invoke-Az 'set idle-stop runtime secret' containerapp job secret set --resource-group $ResourceGroup --name $jobName `
+        --secrets "db-runtime-url=$script:runtimeUrl" --output none | Out-Null
+    Invoke-Az 'enable idle-stop sync guard' containerapp job update --resource-group $ResourceGroup --name $jobName `
+        --set-env-vars DATABASE_URL=secretref:db-runtime-url SYNC_GUARD_ENABLED=1 --output none | Out-Null
 }
 $jobPrincipal = Assert-Value (Invoke-Az 'read job identity' containerapp job show --resource-group $ResourceGroup --name $jobName `
         --query identity.principalId --output tsv) 'job identity' '^[0-9a-f-]{36}$'

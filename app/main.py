@@ -205,6 +205,8 @@ def _service_errors(what: str):
             detail=f"This deletes your {exc.documents} indexed documents of the current "
             "folder. Confirm to continue.",
         ) from None
+    except jobs.SyncInProgress as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
     except CryptoError:
         logger.exception("Token encryption is not usable")
         raise HTTPException(status_code=503, detail=f"{what} is not available") from None
@@ -357,8 +359,9 @@ def start_sync(user: User = Depends(current_user)):
         if status["folder"] is None:
             raise HTTPException(status_code=409, detail="Choose a folder first.")
         job, created = jobs.enqueue(user.id)
-    if created:
-        jobs.trigger_worker()
+        if created:
+            jobs.dispatch()
+            job = jobs.latest(user.id)
     return _public_job(job)
 
 
@@ -375,6 +378,7 @@ def document_text(document_id: int, user: User = Depends(current_user)):
 def delete_documents(user: User = Depends(current_user)):
     with _service_errors("Account"):
         with get_connection(user.id) as conn:
+            jobs.lock_user_for_change(conn, user.id)
             conn.execute("DELETE FROM source_connections WHERE user_id = %s;", (user.id,))
         users.audit(user.id, "documents_deleted")
     return {"documents_deleted": True}
