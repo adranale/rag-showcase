@@ -130,6 +130,17 @@ def test_multiuser_script_is_safe_and_ordered():
     assert text.index("# --- E-mail notifications") < text.index("# --- rag-api")
 
 
+def test_sync_recovery_deployment_migrates_before_worker_and_schedules_dispatch():
+    text = MULTIUSER.read_text(encoding="utf-8")
+    assert text.index("Migration succeeded.") < text.index("Set-Job 'rag-sync'")
+    assert "Apply requires -RunMigration" in text
+    assert "--trigger-type Schedule --cron-expression '*/10 * * * *'" in text
+    assert "--args ops/sync_dispatch.py" in text
+    assert "SYNC_GUARD_ENABLED=1" in text
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    assert "'rag-sync', 'rag-sync-dispatch'" in workflow
+
+
 def test_multiuser_workflow_is_pinned_and_environment_protected():
     text = (WORKFLOW.parent / "azure-multiuser.yml").read_text(encoding="utf-8")
 

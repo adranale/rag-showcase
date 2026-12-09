@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -43,11 +44,18 @@ class PostgresStore:
     owned by the user.
     """
 
-    def __init__(self, user_id: int) -> None:
+    def __init__(self, user_id: int, conn=None) -> None:
         self._user_id = user_id
+        self._conn = conn
 
+    @contextmanager
     def _connect(self):
-        return get_connection(self._user_id)
+        if self._conn is None:
+            with get_connection(self._user_id) as conn:
+                yield conn
+        else:
+            with self._conn.transaction():
+                yield self._conn
 
     def ensure_connection(self, provider: str, account_identifier: str) -> int:
         with self._connect() as conn:

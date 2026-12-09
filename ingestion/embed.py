@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from pgvector import Vector
 from pgvector.psycopg import register_vector
 
@@ -5,7 +7,7 @@ from app.config import EMBEDDING_DIMENSION, MODEL_NAME
 from app.db import get_connection
 from app.embeddings import ModelEmbeddings, load_embeddings
 
-SLICE_SIZE = 1000
+SLICE_SIZE = 32
 
 
 def main():
@@ -27,47 +29,53 @@ def main():
         embed_pending(conn, embeddings)
 
 
-def embed_pending(conn, embeddings: ModelEmbeddings) -> int:
-    """Embed every chunk visible on `conn` that lacks a current embedding.
-
-    On a user-scoped connection (get_connection(user_id)) only that user's chunks
-    are visible. Returns the number of embedded chunks.
-    """
-    register_vector(conn)
-
-    chunks = conn.execute(
+def pending_count(conn) -> int:
+    return conn.execute(
         """
-        SELECT id, text
-        FROM chunks
-        WHERE embedding IS NULL
-           OR embedding_model IS DISTINCT FROM %s
-        ORDER BY id;
+        SELECT count(*) FROM chunks AS c JOIN documents AS d ON d.id = c.document_id
+        WHERE d.ingestion_status IN ('pending', 'indexed')
+          AND (c.embedding IS NULL OR c.embedding_model IS DISTINCT FROM %s);
         """,
         (MODEL_NAME,),
-    ).fetchall()
+    ).fetchone()[0]
 
-    if not chunks:
-        print("No chunks need embedding.")
-        mark_indexed(conn)
-        conn.commit()
-        return 0
 
-    texts = [text for _, text in chunks]
-
-    for chunk_id, text in chunks:
-        tokens = embeddings.token_count(text)
-        if tokens > embeddings.max_seq_length:
-            raise ValueError(
-                f"Chunk {chunk_id} has {tokens} tokens. "
-                f"The model limit is {embeddings.max_seq_length}. "
-                "Split this chunk before embedding."
-            )
-
-    # Commit per slice so a timed-out run keeps its progress and a rerun resumes.
-    for start in range(0, len(chunks), SLICE_SIZE):
-        part = chunks[start : start + SLICE_SIZE]
-        vectors = embeddings.embed_documents(texts[start : start + SLICE_SIZE])
-        for (chunk_id, _), vector in zip(part, vectors):
+def embed_pending(
+    conn,
+    embeddings: ModelEmbeddings,
+    should_stop: Callable[[], bool] | None = None,
+    progress: Callable[[], None] | None = None,
+) -> int:
+    """Commit bounded slices; only complete documents become searchable."""
+    register_vector(conn)
+    total = 0
+    while not should_stop or not should_stop():
+        part = conn.execute(
+            """
+            SELECT c.id, c.document_id, c.text
+            FROM chunks AS c JOIN documents AS d ON d.id = c.document_id
+            WHERE d.ingestion_status IN ('pending', 'indexed')
+              AND (c.embedding IS NULL OR c.embedding_model IS DISTINCT FROM %s)
+            ORDER BY c.id LIMIT %s;
+            """,
+            (MODEL_NAME, SLICE_SIZE),
+        ).fetchall()
+        if not part:
+            mark_indexed(conn)
+            conn.commit()
+            break
+        for chunk_id, _, text in part:
+            tokens = embeddings.token_count(text)
+            if tokens > embeddings.max_seq_length:
+                raise ValueError(
+                    f"Chunk {chunk_id} has {tokens} tokens. "
+                    f"The model limit is {embeddings.max_seq_length}. "
+                    "Split this chunk before embedding."
+                )
+        vectors = embeddings.embed_documents([text for _, _, text in part])
+        if len(vectors) != len(part):
+            raise ValueError("The embedding model returned an unexpected number of vectors.")
+        for (chunk_id, _, _), vector in zip(part, vectors, strict=True):
             conn.execute(
                 """
                 UPDATE chunks
@@ -77,21 +85,24 @@ def embed_pending(conn, embeddings: ModelEmbeddings) -> int:
                 """,
                 (Vector(vector), MODEL_NAME, chunk_id),
             )
-        mark_indexed(conn)
+        mark_indexed(conn, [document_id for _, document_id, _ in part])
         conn.commit()
-        print(f"Embedded {start + len(part)}/{len(chunks)} chunks", flush=True)
+        total += len(part)
+        if progress:
+            progress()
 
-    print(f"Saved embeddings for {len(chunks)} chunks.")
-    return len(chunks)
+    print(f"Saved embeddings for {total} chunks.", flush=True)
+    return total
 
 
-def mark_indexed(conn) -> None:
+def mark_indexed(conn, document_ids: list[int] | None = None) -> None:
     conn.execute(
         """
         UPDATE documents AS d
         SET ingestion_status = 'indexed',
             indexed_at = now()
-        WHERE d.ingestion_status IS DISTINCT FROM 'indexed'
+        WHERE d.ingestion_status = 'pending'
+        AND (%s::bigint[] IS NULL OR d.id = ANY(%s::bigint[]))
         AND EXISTS (
             SELECT 1
             FROM chunks AS c
@@ -107,7 +118,7 @@ def mark_indexed(conn) -> None:
               )
         );
         """,
-        (MODEL_NAME,),
+        (document_ids, document_ids, MODEL_NAME),
     )
 
 

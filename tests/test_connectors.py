@@ -1,5 +1,5 @@
 import json
-from contextlib import nullcontext
+import time
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -390,8 +390,8 @@ def test_sync_batch_counts_same_content_updates_and_permanent_failures():
 
 
 @pytest.mark.parametrize("fail_ids", [(), ("a",)])
-def test_worker_reports_batch_warning_and_embeds_before_finishing(monkeypatch, fail_ids):
-    from ingestion import sync_worker
+def test_worker_continues_batches_and_stops_on_errors(monkeypatch, fail_ids):
+    from ingestion import embed, sync_worker
 
     store = MemoryStore()
     connector = FakeConnector(
@@ -401,39 +401,45 @@ def test_worker_reports_batch_warning_and_embeds_before_finishing(monkeypatch, f
     connection = Mock()
     connection.execute.return_value.fetchone.return_value = (2, "active")
     monkeypatch.setattr(
-        sync_worker, "get_connection", lambda *args: nullcontext(connection)
-    )
-    monkeypatch.setattr(
         sync_worker.storage,
         "load_credentials",
         lambda user_id: SimpleNamespace(folder="/docs"),
     )
     monkeypatch.setattr(sync_worker.storage, "source_for", lambda credentials: connector)
-    monkeypatch.setattr(sync_worker, "PostgresStore", lambda user_id: store)
+    monkeypatch.setattr(sync_worker, "PostgresStore", lambda user_id, conn: store)
     monkeypatch.setattr(sync_worker, "PipelineChunker", FakeChunker)
-    embed = Mock(return_value=4)
-    monkeypatch.setattr(sync_worker, "_embed", embed)
+    monkeypatch.setattr(embed, "pending_count", lambda conn: 0)
     finish = Mock()
     monkeypatch.setattr(sync_worker.jobs, "finish", finish)
+    monkeypatch.setattr(sync_worker.jobs, "heartbeat", lambda *args: None)
     job = {"id": 8, "user_id": 1}
     load_model = Mock()
 
-    assert sync_worker.run_job(job, load_model) is (not fail_ids)
-    embed.assert_called_once_with(connection, load_model)
-    job_id, ok, message, summary = finish.call_args.args
+    assert sync_worker.run_job(job, connection, load_model, time.monotonic()) is (not fail_ids)
+    _, job_id, ok, message, summary = finish.call_args.args
     assert job_id == 8 and ok is (not fail_ids)
-    assert summary["remaining"] == 1 and summary["embedded_chunks"] == 4
+    assert summary["remaining"] == 1 and summary["embedded_chunks"] == 0
     assert summary["ingested"] == 2 - len(fail_ids)
     assert summary["failed"] == len(fail_ids)
-    assert "Files remaining to sync: 1." in message
-    assert "Click Sync now again" in message
     assert ("Some files failed" in message) is bool(fail_ids)
+    if not fail_ids:
+        assert "Continuing automatically" in message
+    assert finish.call_args.kwargs["more"]
 
     connector.fail_ids.clear()
-    assert sync_worker.run_job(job, load_model)
-    _, ok, message, summary = finish.call_args.args
+    assert sync_worker.run_job(job, connection, load_model, time.monotonic())
+    _, _, ok, message, summary = finish.call_args.args
     assert ok and message is None and summary["remaining"] == 0
     assert len(store.docs) == 3 and store.synced == 1
+
+
+def test_sync_stops_at_boundary_without_removing_deferred_files():
+    store = MemoryStore()
+    connector = FakeConnector([remote("a", "1"), remote("b", "1")])
+    stop = iter((False, True))
+    result = sync(connector, store, FakeChunker(), should_stop=lambda: next(stop))
+    assert result.ingested == ["a"] and result.remaining == 1
+    assert result.removed == [] and store.synced == 0
 
 
 def test_sync_marks_removed_files():

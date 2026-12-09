@@ -1,6 +1,6 @@
 name: Build and deploy image
 
-# Builds the image and, on main only, rolls rag-api, rag-ui and rag-idle-stop out to
+# Builds the image and, on main only, rolls apps and sync jobs out to
 # the Azure deployment. The deploy job waits for approval of production-deployment.
 # The deployment suffix comes from the AZURE_SUFFIX variable (production-deployment)
 # or the "suffix" input of a manual run. Manual runs on other branches only build.
@@ -100,6 +100,11 @@ jobs:
             az containerapp update --resource-group $env:RESOURCE_GROUP --name $app `
               --subscription $env:SUBSCRIPTION_ID --image $env:IMAGE --output none
             if ($LASTEXITCODE -ne 0) { throw "Updating $app failed." }
+          }
+          foreach ($job in 'rag-sync', 'rag-sync-dispatch') {
+            az containerapp job update --resource-group $env:RESOURCE_GROUP --name $job `
+              --subscription $env:SUBSCRIPTION_ID --image $env:IMAGE --output none
+            if ($LASTEXITCODE -ne 0) { throw "Updating $job failed; run Azure multi-user setup first." }
           }
           # The idle-stop job only exists once deploy/azure-autostop.ps1 has been run.
           az containerapp job show --resource-group $env:RESOURCE_GROUP --name rag-idle-stop `

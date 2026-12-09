@@ -322,11 +322,17 @@ def documents_page() -> None:
     storage = info["storage"]
 
     st.markdown("#### Your index")
-    if storage["documents_indexed"] or storage["documents_skipped"]:
+    if (storage["documents_indexed"] or storage["documents_skipped"]
+            or storage["pending_chunks"]):
         first, second, third = st.columns(3)
         first.metric("Indexed files", storage["documents_indexed"])
         second.metric("Searchable passages", storage["chunks"])
         third.metric("Skipped or failed", storage["documents_skipped"])
+        st.caption(
+            f"{storage['pending_chunks']} passages pending; "
+            f"{storage['documents_unsupported']} unsupported files and "
+            f"{storage['documents_failed']} failed files."
+        )
         if storage["last_indexed_at"]:
             st.caption(f"Last file indexed: {format_time(storage['last_indexed_at'])}")
         for source in storage["sources"]:
@@ -368,14 +374,14 @@ def documents_page() -> None:
     folder_controls(provider, storage)
 
     st.caption(
-        f"Batch limit: {info['files_per_sync']} new, changed or retryable files per sync. "
-        "Unchanged files do not count."
+        f"Batch limit: {info['files_per_sync']} new, changed or retryable files per run. "
+        "Large syncs continue automatically."
     )
     sync = info["sync"]
     if sync:
         line = f"Last sync: {sync['status']}"
         if sync.get("message"):
-            if (sync.get("summary") or {}).get("remaining"):
+            if sync["status"] in ("failed", "queued"):
                 st.warning(sync["message"])
             else:
                 line += f" - {sync['message']}"
@@ -383,11 +389,14 @@ def documents_page() -> None:
 
     left, right = st.columns(2)
     if left.button("Sync now", disabled=not storage["folder"]):
-        _, problem = call("POST", "/sync")
+        queued, problem = call("POST", "/sync")
         if problem:
             st.error(problem)
         else:
-            st.info("Sync started; refresh in a minute.")
+            if queued["status"] == "failed":
+                st.error(queued["message"])
+            else:
+                st.info("Sync queued; refresh for progress.")
     right.button("Refresh status")
 
     for other in (name for name in available if name != provider):

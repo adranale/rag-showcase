@@ -241,6 +241,9 @@ Write-Host ''
 Write-Host 'Manual checks: Entra app redirect URI, Dropbox app redirect URI (the UI root) and scopes,'
 Write-Host '  Dropbox development-mode user limit. See docs/multi-user.md "Limitations".'
 if ($PreflightOnly) { Write-Host 'Preflight passed. Nothing was changed.' -ForegroundColor Green; return }
+if (-not $RunMigration) {
+    throw 'Apply requires -RunMigration so the sync recovery schema is installed before the new image.'
+}
 if (-not $AssumeYes) {
     $answer = Read-Host "Apply to subscription '$($sub.name)' ($($sub.id))? Type yes to continue"
     if ($answer -ne 'yes') { throw 'Aborted by user. Nothing was changed.' }
@@ -306,9 +309,6 @@ if ($google) {
     $apiGoogleEnv = @("GOOGLE_OAUTH_CLIENT_ID=$(Get-EnvValue 'GOOGLE_OAUTH_CLIENT_ID')", 'GOOGLE_OAUTH_CLIENT_SECRET=secretref:google-client-secret',
         "GOOGLE_REDIRECT_URI=https://$uiFqdn/")
 }
-Set-Job 'rag-sync' @('python', 'ingestion/sync_worker.py') $workerSecrets $workerEnv
-$syncJobId = Assert-Value (Invoke-Az 'read rag-sync resource id' containerapp job show --resource-group $ResourceGroup --name rag-sync --query id --output tsv) 'rag-sync id' '^/subscriptions/'
-
 # --- Migration -----------------------------------------------------------------
 if ($RunMigration) {
     $pgState = Invoke-Az 'read PostgreSQL state' postgres flexible-server show --resource-group $ResourceGroup --name $pgServer --query state --output tsv
@@ -332,6 +332,42 @@ if ($RunMigration) {
 }
 else {
     Write-Warning 'Migration was not run here. Apps are switched anyway; run job rag-migrate before the first login or the API will fail (missing rag_runtime role / tables).'
+}
+
+Set-Job 'rag-sync' @('python', 'ingestion/sync_worker.py') $workerSecrets $workerEnv
+$syncJobId = Assert-Value (Invoke-Az 'read rag-sync resource id' containerapp job show --resource-group $ResourceGroup --name rag-sync --query id --output tsv) 'rag-sync id' '^/subscriptions/'
+$pgId = Assert-Value (Invoke-Az 'read PostgreSQL resource id' postgres flexible-server show --resource-group $ResourceGroup --name $pgServer --query id --output tsv) 'PostgreSQL id' '^/subscriptions/'
+
+# Scheduled dispatch does not wake an idle database.
+$dispatchName = 'rag-sync-dispatch'
+$dispatchEnv = @('DATABASE_URL=secretref:db-runtime-url', "SYNC_POSTGRES_RESOURCE_ID=$pgId", "WORKER_JOB_RESOURCE_ID=$syncJobId")
+if (Test-Exists 'check sync dispatcher' containerapp job show --resource-group $ResourceGroup --name $dispatchName) {
+    Invoke-Az 'set dispatcher secret' containerapp job secret set --resource-group $ResourceGroup --name $dispatchName --secrets "db-runtime-url=$runtimeUrl" --output none | Out-Null
+    Invoke-Az 'update sync dispatcher' containerapp job update --resource-group $ResourceGroup --name $dispatchName `
+        --image $Image --cron-expression '*/10 * * * *' --command python --args ops/sync_dispatch.py `
+        --replace-env-vars @dispatchEnv --output none | Out-Null
+}
+else {
+    Invoke-Az 'create sync dispatcher' containerapp job create --resource-group $ResourceGroup --name $dispatchName `
+        --environment $EnvironmentName --trigger-type Schedule --cron-expression '*/10 * * * *' `
+        --replica-timeout 300 --replica-retry-limit 0 --replica-completion-count 1 --parallelism 1 `
+        --image $Image --cpu 0.25 --memory 0.5Gi --command python --args ops/sync_dispatch.py `
+        --secrets "db-runtime-url=$runtimeUrl" --env-vars @dispatchEnv --mi-system-assigned --output none | Out-Null
+}
+$dispatchPrincipal = Assert-Value (Invoke-Az 'read dispatcher identity' containerapp job show --resource-group $ResourceGroup --name $dispatchName --query identity.principalId --output tsv) 'dispatcher identity' '^[0-9a-fA-F-]{36}$'
+foreach ($assignment in @(@($pgId, 'Reader'), @($syncJobId, $roleName))) {
+    $scope, $role = $assignment
+    $existing = Invoke-Az 'check dispatcher role' role assignment list --assignee $dispatchPrincipal --scope $scope --query "[?roleDefinitionName=='$role'] | length(@)" --output tsv
+    if ($existing -eq '0') {
+        Invoke-Az 'grant dispatcher role' role assignment create --assignee-object-id $dispatchPrincipal --assignee-principal-type ServicePrincipal --role $role --scope $scope --output none | Out-Null
+    }
+}
+
+# Keep auto-stop from interrupting queued or active indexing.
+if (Test-Exists 'check idle-stop job' containerapp job show --resource-group $ResourceGroup --name rag-idle-stop) {
+    Invoke-Az 'set idle-stop runtime secret' containerapp job secret set --resource-group $ResourceGroup --name rag-idle-stop --secrets "db-runtime-url=$runtimeUrl" --output none | Out-Null
+    Invoke-Az 'enable idle-stop sync guard' containerapp job update --resource-group $ResourceGroup --name rag-idle-stop --image $Image `
+        --set-env-vars DATABASE_URL=secretref:db-runtime-url SYNC_GUARD_ENABLED=1 --output none | Out-Null
 }
 
 # --- E-mail notifications (optional) ---------------------------------------------

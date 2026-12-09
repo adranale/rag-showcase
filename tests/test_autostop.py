@@ -1,13 +1,15 @@
 import shutil
 import subprocess
+from contextlib import nullcontext
 from pathlib import Path
+from unittest.mock import Mock
 
 import httpx
 import psycopg
 import pytest
 
 from app import azure_arm, db, wake
-from ops import idle_stop
+from ops import idle_stop, sync_dispatch
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "deploy" / "azure-autostop.ps1"
@@ -19,6 +21,7 @@ APP = "/subscriptions/s/resourceGroups/rg/providers/Microsoft.App/containerApps/
 def reset_wake(monkeypatch):
     monkeypatch.setattr(wake, "_last_attempt", 0.0)
     monkeypatch.delenv("POSTGRES_RESOURCE_ID", raising=False)
+    monkeypatch.delenv("SYNC_GUARD_ENABLED", raising=False)
 
 
 def test_wake_disabled_without_resource_id(monkeypatch):
@@ -123,6 +126,47 @@ def test_idle_stop_never_stops_when_check_fails(monkeypatch, capsys):
     assert idle_stop.main() == 1
     assert not stopped
     assert "idle check failed" in capsys.readouterr().err
+
+
+def test_idle_stop_keeps_database_running_with_open_sync(monkeypatch):
+    conn = Mock()
+    conn.execute.return_value.fetchone.return_value = (True,)
+    monkeypatch.setenv("SYNC_GUARD_ENABLED", "1")
+    monkeypatch.setattr(idle_stop, "get_connection", lambda: nullcontext(conn))
+    monkeypatch.setattr(azure_arm, "server_state", lambda _: "Ready")
+    monkeypatch.setattr(azure_arm, "stop_server", lambda _: pytest.fail("must not stop"))
+    assert "queued or running" in idle_stop.run(SERVER, APP, 30)
+
+
+def test_idle_stop_holds_gate_until_server_starts_stopping(monkeypatch):
+    conn = Mock()
+    conn.execute.return_value.fetchone.return_value = (False,)
+    states = iter(["Ready", "Ready", "Stopping"])
+    stopped = []
+    monkeypatch.setenv("SYNC_GUARD_ENABLED", "1")
+    monkeypatch.setattr(idle_stop, "get_connection", lambda: nullcontext(conn))
+    monkeypatch.setattr(azure_arm, "server_state", lambda _: next(states))
+    monkeypatch.setattr(azure_arm, "request_count", lambda *_: 0)
+    monkeypatch.setattr(azure_arm, "uptime_minutes", lambda *_: 30)
+    monkeypatch.setattr(azure_arm, "stop_server", lambda server: stopped.append(server))
+    monkeypatch.setattr(idle_stop.time, "sleep", lambda _: None)
+    assert "stop requested" in idle_stop.run(SERVER, APP, 30)
+    assert stopped == [SERVER]
+    assert conn.execute.call_count == 2
+
+
+def test_dispatcher_does_not_wake_stopped_database(monkeypatch):
+    monkeypatch.setenv("SYNC_POSTGRES_RESOURCE_ID", SERVER)
+    monkeypatch.setattr(azure_arm, "server_state", lambda _: "Stopped")
+    monkeypatch.setattr(sync_dispatch.jobs, "dispatch", lambda: pytest.fail("must not dispatch"))
+    assert sync_dispatch.main() == 0
+
+
+def test_dispatcher_propagates_dispatch_failure(monkeypatch):
+    monkeypatch.setenv("SYNC_POSTGRES_RESOURCE_ID", SERVER)
+    monkeypatch.setattr(azure_arm, "server_state", lambda _: "Ready")
+    monkeypatch.setattr(sync_dispatch.jobs, "dispatch", lambda: False)
+    assert sync_dispatch.main() == 1
 
 
 def test_request_count_sums_metric_points(monkeypatch):

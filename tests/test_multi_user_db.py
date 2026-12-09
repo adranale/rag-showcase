@@ -5,8 +5,10 @@ disposable server); the test creates and drops its own database `rag_mu_test`.
 """
 
 import os
+import time
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import psycopg
@@ -215,7 +217,7 @@ def test_document_chunks_and_status_are_scoped_to_the_owner(admin_url, runtime):
     from app import documents, storage
 
     a, b = make_user(admin_url), make_user(admin_url)
-    add_document(admin_url, a, "alpha")
+    add_document(admin_url, a, "alpha", embedding=np.ones(384))
     add_document(admin_url, b, "beta")
     user_a, user_b = load_user(admin_url, a), load_user(admin_url, b)
 
@@ -290,14 +292,246 @@ def test_job_queue(admin_url, runtime):
     again, created_again = jobs.enqueue(user_id)
     assert created and not created_again and again["id"] == job["id"]
 
-    claimed = jobs.claim_next()
-    assert claimed["id"] == job["id"] and claimed["status"] == "running"
-    assert jobs.claim_next() is None
-
-    jobs.finish(job["id"], True, None, {"ingested": 3})
+    with jobs.claim_next() as (claimed, conn):
+        assert claimed["id"] == job["id"] and claimed["status"] == "running"
+        with jobs.claim_next() as (other, _):
+            assert other is None
+        jobs.finish(conn, job["id"], True, None, {"ingested": 3})
     assert jobs.latest(user_id)["summary"] == {"ingested": 3}
     _, created_next = jobs.enqueue(user_id)
     assert created_next
+    with jobs.claim_next() as (next_job, conn):
+        jobs.finish(conn, next_job["id"], True, None, None)
+
+
+def test_stale_job_waits_for_worker_lock_and_limits_recovery(admin_url, runtime):
+    from app import jobs
+
+    user_id = make_user(admin_url)
+    job, _ = jobs.enqueue(user_id)
+    with jobs.claim_next() as (claimed, _):
+        assert claimed["id"] == job["id"]
+        with psycopg.connect(admin_url) as conn:
+            conn.execute(
+                "UPDATE sync_jobs SET heartbeat_at = now() - interval '20 minutes' "
+                "WHERE id = %s;", (job["id"],)
+            )
+        latest = jobs.latest(user_id)
+        assert latest["status"] == "running" and "No recent progress" in latest["message"]
+        with psycopg.connect(runtime) as conn, pytest.raises(jobs.SyncInProgress):
+            jobs.lock_user_for_change(conn, user_id)
+    assert jobs.latest(user_id)["status"] == "queued"
+
+    with jobs.claim_next() as (claimed, _), psycopg.connect(admin_url) as conn:
+        conn.execute(
+            "UPDATE sync_jobs SET heartbeat_at = now() - interval '20 minutes', "
+            "interrupted_attempts = 2 WHERE id = %s;", (job["id"],)
+        )
+    assert jobs.latest(user_id)["status"] == "failed"
+
+
+def test_sync_enqueue_fails_promptly_during_database_stop(admin_url, runtime):
+    from app import jobs
+
+    user_id = make_user(admin_url)
+    with psycopg.connect(runtime) as conn:
+        jobs.lock_stop_gate(conn)
+        with pytest.raises(RuntimeError, match="stopping"):
+            jobs.enqueue(user_id)
+
+
+def test_dispatch_failures_are_bounded(admin_url, runtime, monkeypatch):
+    from app import jobs
+
+    user_id = make_user(admin_url)
+    job, _ = jobs.enqueue(user_id)
+    monkeypatch.setattr(jobs, "trigger_worker", lambda: False)
+    for attempt in range(3):
+        assert not jobs.dispatch()
+        with psycopg.connect(admin_url) as conn:
+            conn.execute(
+                "UPDATE sync_jobs SET dispatched_at = now() - interval '9 minutes' "
+                "WHERE id = %s;", (job["id"],)
+            )
+        assert jobs.latest(user_id)["status"] == ("failed" if attempt == 2 else "queued")
+
+
+def test_repeated_continuations_without_progress_fail(admin_url, runtime):
+    from app import jobs
+
+    user_id = make_user(admin_url)
+    job, _ = jobs.enqueue(user_id)
+    for attempt in range(3):
+        with jobs.claim_next() as (claimed, conn):
+            assert claimed["id"] == job["id"]
+            status = jobs.finish(conn, job["id"], True, "continuing", None,
+                                 more=True, made_progress=False)
+        assert status == ("failed" if attempt == 2 else "queued")
+    assert "no progress" in jobs.latest(user_id)["message"]
+
+
+def test_late_trigger_failure_does_not_overwrite_new_continuation(admin_url, runtime, monkeypatch):
+    from app import jobs
+
+    user_id = make_user(admin_url)
+    job, _ = jobs.enqueue(user_id)
+
+    def trigger_that_times_out_after_execution():
+        with jobs.claim_next() as (claimed, conn):
+            assert claimed["id"] == job["id"]
+            jobs.finish(conn, job["id"], True, "continuing", None, more=True)
+        return False
+
+    monkeypatch.setattr(jobs, "trigger_worker", trigger_that_times_out_after_execution)
+    assert not jobs.dispatch()
+    latest = jobs.latest(user_id)
+    assert latest["status"] == "queued" and latest["message"] == "continuing"
+    with jobs.claim_next() as (claimed, conn):
+        jobs.finish(conn, claimed["id"], True, None, None)
+
+
+def test_storage_counts_only_searchable_passages(admin_url, runtime):
+    from app import storage
+    from app.config import MODEL_NAME
+
+    user_id = make_user(admin_url)
+    add_document(admin_url, user_id, "indexed", embedding=np.ones(384))
+    with psycopg.connect(admin_url) as conn:
+        connection_id = conn.execute(
+            "INSERT INTO source_connections (user_id, provider, account_identifier) "
+            "VALUES (%s, 'dropbox', '/pending') RETURNING id;", (user_id,)
+        ).fetchone()[0]
+        for status in ("pending", "failed", "unsupported"):
+            document_id = conn.execute(
+                "INSERT INTO documents (connection_id, external_file_id, title, ingestion_status) "
+                "VALUES (%s, %s, %s, %s) RETURNING id;",
+                (connection_id, status, status, status),
+            ).fetchone()[0]
+            conn.execute(
+                "INSERT INTO chunks (document_id, chunk_number, text, embedding_model) "
+                "VALUES (%s, 0, 'not searchable', %s);", (document_id, MODEL_NAME)
+            )
+    status = storage.status(load_user(admin_url, user_id))
+    assert status["chunks"] == 1
+    assert status["pending_chunks"] == 1
+    assert status["documents_failed"] == status["documents_unsupported"] == 1
+
+
+def test_embedding_resumes_slices_without_exposing_partial_documents(admin_url, runtime):
+    from app.db import get_connection
+    from ingestion.embed import embed_pending, pending_count
+
+    user_id = make_user(admin_url)
+    with psycopg.connect(admin_url) as conn:
+        source_id = conn.execute(
+            "INSERT INTO source_connections (user_id, provider, account_identifier) "
+            "VALUES (%s, 'dropbox', '/large') RETURNING id;", (user_id,)
+        ).fetchone()[0]
+        document_id = conn.execute(
+            "INSERT INTO documents (connection_id, external_file_id, title, ingestion_status) "
+            "VALUES (%s, 'large', 'large', 'pending') RETURNING id;", (source_id,)
+        ).fetchone()[0]
+        for number in range(40):
+            conn.execute(
+                "INSERT INTO chunks (document_id, chunk_number, text) VALUES (%s, %s, 'text');",
+                (document_id, number),
+            )
+
+    class FakeEmbeddings:
+        max_seq_length = 128
+
+        def token_count(self, text):
+            return 1
+
+        def embed_documents(self, texts):
+            return [[1.0] * 384 for _ in texts]
+
+    processed = []
+    with get_connection(user_id) as conn:
+        assert embed_pending(
+            conn, FakeEmbeddings(), lambda: bool(processed), lambda: processed.append(True)
+        ) == 32
+        assert pending_count(conn) == 8
+        assert conn.execute(
+            "SELECT ingestion_status FROM documents WHERE id = %s;", (document_id,)
+        ).fetchone()[0] == "pending"
+        assert embed_pending(conn, FakeEmbeddings()) == 8
+        assert pending_count(conn) == 0
+        assert conn.execute(
+            "SELECT ingestion_status FROM documents WHERE id = %s;", (document_id,)
+        ).fetchone()[0] == "indexed"
+
+
+def test_dispatch_starts_one_worker_per_queued_user(admin_url, runtime, monkeypatch):
+    from app import jobs
+
+    user_ids = [make_user(admin_url), make_user(admin_url)]
+    for user_id in user_ids:
+        jobs.enqueue(user_id)
+    starts = []
+    monkeypatch.setattr(jobs, "trigger_worker", lambda: starts.append(True) or True)
+    assert jobs.dispatch()
+    assert len(starts) == 2
+    for _ in user_ids:
+        with jobs.claim_next() as (job, conn):
+            jobs.finish(conn, job["id"], True, None, None)
+
+
+def test_worker_resumes_until_files_and_embeddings_finish(admin_url, runtime, monkeypatch):
+    from app import jobs
+    from connectors.base import RemoteFile
+    from connectors.chunking import ChunkedDocument
+    from ingestion import sync_worker
+
+    user_id = make_user(admin_url, files_per_sync=1)
+    job, _ = jobs.enqueue(user_id)
+
+    class Source:
+        provider = "dropbox"
+        account_identifier = "/docs"
+
+        def list_files(self):
+            return [RemoteFile(name, f"{name}.txt", "v1", "text", "text/plain")
+                    for name in ("a", "b")]
+
+        def download(self, remote):
+            return remote.file_id.encode()
+
+    class Chunker:
+        def chunk(self, kind, data):
+            return ChunkedDocument(
+                data.decode(), "test", [{"text": data.decode(), "location_metadata": {}}]
+            )
+
+    class Embeddings:
+        max_seq_length = 128
+
+        def token_count(self, text):
+            return 1
+
+        def embed_documents(self, texts):
+            return [[1.0] * 384 for _ in texts]
+
+    monkeypatch.setattr(
+        sync_worker.storage, "load_credentials", lambda _: SimpleNamespace(folder="/docs")
+    )
+    monkeypatch.setattr(sync_worker.storage, "source_for", lambda _: Source())
+    monkeypatch.setattr(sync_worker, "PipelineChunker", Chunker)
+    for expected in ("queued", "succeeded"):
+        with jobs.claim_next() as (claimed, conn):
+            assert claimed["id"] == job["id"]
+            assert sync_worker.run_job(claimed, conn, Embeddings, time.monotonic())
+        assert jobs.latest(user_id)["status"] == expected
+
+    with psycopg.connect(admin_url) as conn:
+        assert conn.execute(
+            "SELECT count(*) FROM documents WHERE user_id = %s AND ingestion_status = 'indexed';",
+            (user_id,),
+        ).fetchone()[0] == 2
+        assert conn.execute(
+            "SELECT last_successful_sync IS NOT NULL FROM source_connections "
+            "WHERE user_id = %s;", (user_id,),
+        ).fetchone()[0]
 
 
 def test_storage_oauth_flow(admin_url, runtime, monkeypatch):
