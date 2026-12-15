@@ -10,4 +10,5 @@ data/private/
 certs/
 data/sample/
 output/
+/graphify-out/
 failed-files-paths.csv
