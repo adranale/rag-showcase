@@ -22,7 +22,7 @@ Good to know:
 
 | Area | Technology |
 |---|---|
-| Backend | Python 3.12, FastAPI, Pydantic |
+| Backend | Python 3.13, FastAPI, Pydantic |
 | UI | Streamlit (Microsoft sign-in) |
 | Vector store | PostgreSQL 16 + pgvector, full-text search |
 | RAG framework | LangChain: retriever, LCEL chain, chat models, text splitter, output parser |
@@ -72,7 +72,7 @@ flowchart LR
 
 ## Run locally
 
-Needs Python 3.12, Docker and, for answers, [Ollama](https://ollama.com) with `llama3.2:3b`.
+Needs Python 3.13, Docker and, for answers, [Ollama](https://ollama.com) with `llama3.2:3b`.
 
 ```powershell
 python -m venv .venv; .\.venv\Scripts\Activate.ps1

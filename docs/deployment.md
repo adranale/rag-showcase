@@ -38,11 +38,11 @@ flowchart LR
 
 | Area | Technology |
 |---|---|
-| Language / API | Python 3.12, FastAPI, Uvicorn, Pydantic |
+| Language / API | Python 3.13, FastAPI, Uvicorn, Pydantic |
 | UI | Streamlit |
 | Retrieval | PostgreSQL 16 + pgvector, `sentence-transformers` (CPU torch wheels), psycopg; LangChain retriever and LCEL chain |
 | Generation | Azure OpenAI via LangChain `AzureChatOpenAI` (`ChatOllama` for local use) |
-| Container | Docker (`python:3.12-slim`, non-root user, `linux/amd64`) |
+| Container | Docker (`python:3.13-slim`, non-root user, `linux/amd64`) |
 | Hosting | Azure Container Apps, Azure Database for PostgreSQL Flexible Server, Azure OpenAI |
 | Automation | PowerShell 7 + Azure CLI (`deploy/azure.ps1`), GitHub Actions with OIDC |
 | Tests | pytest (`tests/test_deploy_script.py` checks the script and workflows without Azure) |
@@ -108,7 +108,7 @@ It asks for confirmation and the UI password, writes the generated credentials t
 
 ### 4. Initialise and ingest sample data
 ```powershell
-python3.12 -m venv .venv
+python3.13 -m venv .venv
 . .venv/bin/Activate.ps1
 pip install -r requirements.txt
 $env:DATABASE_URL = ((Get-Content .env.azure | Where-Object { $_ -like 'DATABASE_URL=*' }) -split '=', 2)[1]
