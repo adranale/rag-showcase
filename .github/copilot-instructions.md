@@ -91,6 +91,7 @@ Validation without deploying: parse the PowerShell script, run tests, validate w
 
 ### Commit messages
 - Commit messages must not mention Copilot or AI tools: no "Co-authored-by: Copilot" trailer, no tool names.
+- Commit as `Adranale <38227086+adranale@users.noreply.github.com>` (same identity as GitHub merges; set in the repo-local `.git/config`). Never mention any other e-mail address or account of the owner in commits, trailers, tags, files, notes or responses.
 
 ## Security
 - Deployment environment migration (prepared 2026-12-03): `production-deployment` has reviewer `adranale`, self-review and administrator bypass allowed, a `main`-only branch policy and `AZURE_SUFFIX`. All eight existing deployment/setup secret names are present; their values have not been verified by deployment. Azure application `rag-showcase-github` has an additional federated credential `github-production-deployment` with subject `repo:adranale@38227086/rag-showcase@1415935884:environment:production-deployment`; preserve the ID-based prefix. Keep the former `azure-test` environment and trust until the replacement deploys successfully. GitHub REST/GraphQL cannot rename environments in place or read stored secret values.
@@ -102,6 +103,7 @@ Validation without deploying: parse the PowerShell script, run tests, validate w
 
 ## Repository analysis findings
 - Graphify writes generated files to the repo-root `graphify-out/` directory; keep those artifacts out of Git.
-- Squash merges and the published history rewrite can make merged local branches appear unmerged. Verify the PR head and corresponding commit on current `main` before deleting a branch.
+- The 2026-12-08 published history rewrite changed only commit identities (metadata and co-author trailers); the pre- and post-rewrite `main` tips have identical file trees. This and squash merges can make merged local branches appear unmerged. Verify the PR head and corresponding commit on current `main` before deleting a branch.
+- Existing local tags can retain pre-rewrite history even after `main` is fetched. The published `v0.1.0` points to `3078c5d` on `main` and contains the same release files. Check the published target with `git ls-remote origin 'refs/tags/v0.1.0^{}'`; refresh just that local tag with `git fetch origin '+refs/tags/v0.1.0:refs/tags/v0.1.0'`.
 - Sync recovery rollout requires the database migration and `rag-sync-dispatch` job before the image workflow; otherwise deployment can fail after partially updating apps. The dispatcher needs PostgreSQL Reader and sync-job operator roles; idle-stop needs the sync guard and runtime database secret.
 - Preserve the worker's existing OCR settings when running multi-user setup: missing `DOCINTEL_*` settings would remove OCR from the worker environment. On Windows, `az role assignment list --assignee` stalled during recovery; ARM role-assignment listing and `az role assignment create --assignee-object-id` worked.
