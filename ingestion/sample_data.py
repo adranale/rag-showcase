@@ -19,7 +19,10 @@ from app.db import get_connection
 from connectors.chunking import PipelineChunker
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-SAMPLE_FOLDER = PROJECT_ROOT / "data" / "sample"
+# SAMPLE_DATA_DIR lets the evaluation load its own corpus (docs/evaluation.md).
+SAMPLE_FOLDER = Path(
+    os.environ.get("SAMPLE_DATA_DIR") or PROJECT_ROOT / "data" / "sample"
+).resolve()
 
 
 def ingest_file(path: Path, chunker: PipelineChunker):
