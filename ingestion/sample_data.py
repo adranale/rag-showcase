@@ -8,9 +8,8 @@ With `OWNER_EMAIL` set (an existing user, e.g. created by ops.init_db) the docum
 belong to that user; otherwise they have no owner and no signed-in user sees them.
 """
 
-import os
-
 import hashlib
+import os
 from pathlib import Path
 
 from psycopg.types.json import Jsonb
@@ -56,7 +55,9 @@ def ingest_file(path: Path, chunker: PipelineChunker):
                 (os.environ["OWNER_EMAIL"].strip(),),
             ).fetchone()
             if owner is None:
-                raise RuntimeError("OWNER_EMAIL is not a user. Run python -m ops.init_db first.")
+                raise RuntimeError(
+                    "OWNER_EMAIL is not a user. Run python -m ops.init_db first."
+                )
             # New documents and chunks inherit the owner of the source (sql/005
             # triggers); rows loaded before OWNER_EMAIL was set are updated here.
             conn.execute(
@@ -149,6 +150,7 @@ def ingest_file(path: Path, chunker: PipelineChunker):
         f"document_id={document_id} | chunks={len(document.chunks)}"
     )
 
+
 def main():
     if not SAMPLE_FOLDER.is_dir():
         raise SystemExit(f"Sample folder does not exist: {SAMPLE_FOLDER}")
@@ -169,14 +171,11 @@ def main():
     for path in files:
         try:
             ingest_file(path, chunker)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - continue after a per-file failure
             failures.append(path.name)
             print(f"FAILED: {path.name}: {exc}")
 
-    print(
-        f"\nProcessed {len(files)} files; "
-        f"{len(failures)} failed."
-    )
+    print(f"\nProcessed {len(files)} files; {len(failures)} failed.")
 
     if failures:
         raise SystemExit(1)

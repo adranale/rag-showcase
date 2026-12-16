@@ -115,62 +115,93 @@ class Judge:
         self.cache = cache
         self.retries = retries
 
-    def _ask(self, rubric: str, user: str) -> tuple[dict | None, str | None]:
+    def _ask(
+        self, rubric: str, user: str, validate: Callable[[dict], None]
+    ) -> tuple[dict | None, str | None]:
         key = hashlib.sha256(
             f"{self.name}\x1f{RUBRIC_VERSION}\x1f{rubric}\x1f{SYSTEM}\x1f{user}".encode()
         ).hexdigest()
         error = None
+        use_cache = True
         for _ in range(self.retries + 1):
+            cached = False
             try:
-                reply = self.cache.get(key) if self.cache else None
+                reply = self.cache.get(key) if self.cache and use_cache else None
                 cached = reply is not None
                 if reply is None:
                     reply = self.chat(SYSTEM, user)
                 data = parse_json(reply)
+                validate(data)
                 if self.cache and not cached:
                     self.cache.set(key, reply)
                 return data, None
             except Exception as exc:  # noqa: BLE001 - provider errors vary; recorded, not fatal
                 error = f"{type(exc).__name__}: {exc}"[:300]
+                if cached:
+                    use_cache = False
         return None, error
 
     def correctness(self, question: str, reference: str, answer: str) -> dict:
         data, error = self._ask(
-            "correctness", correctness_prompt(question, reference, answer)
+            "correctness",
+            correctness_prompt(question, reference, answer),
+            lambda value: _validate_verdict(value, CORRECTNESS_LABELS),
         )
-        label = str((data or {}).get("verdict", "")).strip().lower()
-        if label not in CORRECTNESS_LABELS:
-            return _verdict(error=error or f"unexpected verdict {label!r}")
-        return _verdict(CORRECTNESS_LABELS[label], label, str(data.get("reason", "")))
+        if error or data is None:
+            return _verdict(error=error)
+        label = data["verdict"]
+        return _verdict(CORRECTNESS_LABELS[label], label, data["reason"])
 
     def relevancy(self, question: str, answer: str) -> dict:
-        data, error = self._ask("relevancy", relevancy_prompt(question, answer))
-        label = str((data or {}).get("verdict", "")).strip().lower()
-        if label not in RELEVANCY_LABELS:
-            return _verdict(error=error or f"unexpected verdict {label!r}")
-        return _verdict(RELEVANCY_LABELS[label], label, str(data.get("reason", "")))
+        data, error = self._ask(
+            "relevancy",
+            relevancy_prompt(question, answer),
+            lambda value: _validate_verdict(value, RELEVANCY_LABELS),
+        )
+        if error or data is None:
+            return _verdict(error=error)
+        label = data["verdict"]
+        return _verdict(RELEVANCY_LABELS[label], label, data["reason"])
 
     def faithfulness(self, question: str, answer: str, passages: list[str]) -> dict:
         data, error = self._ask(
-            "faithfulness", faithfulness_prompt(question, answer, passages)
+            "faithfulness",
+            faithfulness_prompt(question, answer, passages),
+            _validate_claims,
         )
-        claims = (data or {}).get("claims")
-        if not isinstance(claims, list) or not claims:
-            return _verdict(error=error or "no claims returned")
-        flags = [bool(c.get("supported")) for c in claims if isinstance(c, dict)]
-        if not flags:
-            return _verdict(error="claims were not objects")
-        unsupported = [
-            str(c.get("claim", ""))
-            for c in claims
-            if isinstance(c, dict) and not c.get("supported")
-        ]
+        if error or data is None:
+            return _verdict(error=error)
+        claims = data["claims"]
+        flags = [claim["supported"] for claim in claims]
+        unsupported = [claim["claim"] for claim in claims if not claim["supported"]]
         return _verdict(
             sum(flags) / len(flags),
             "supported" if all(flags) else "unsupported",
             "; ".join(unsupported),
             claims=len(flags),
         )
+
+
+def _validate_verdict(data: dict, labels: dict[str, float]) -> None:
+    verdict = data.get("verdict")
+    if not isinstance(verdict, str) or verdict not in labels:
+        raise ValueError(f"unexpected verdict {verdict!r}")
+    if not isinstance(data.get("reason"), str):
+        raise TypeError("reason must be a string")
+
+
+def _validate_claims(data: dict) -> None:
+    claims = data.get("claims")
+    if not isinstance(claims, list) or not claims:
+        raise ValueError("no claims returned")
+    if any(
+        not isinstance(claim, dict)
+        or not isinstance(claim.get("claim"), str)
+        or not claim["claim"].strip()
+        or type(claim.get("supported")) is not bool
+        for claim in claims
+    ):
+        raise ValueError("each claim needs text and a boolean supported value")
 
 
 # ----------------------------------------------------------------------------- providers

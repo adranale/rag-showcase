@@ -11,6 +11,7 @@ See docs/evaluation.md for setting up the evaluation database.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -38,6 +39,21 @@ def _git_sha() -> str | None:
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         return None
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _corpus_sha256(directory: Path) -> str:
+    digest = hashlib.sha256()
+    for path in sorted(directory.rglob("*")):
+        if path.is_file() and path.suffix.lower() in {".txt", ".md"}:
+            digest.update(path.relative_to(directory).as_posix().encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(path.read_bytes())
+            digest.update(b"\0")
+    return digest.hexdigest()
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -74,6 +90,12 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     if args.judge and args.no_answers:
         sys.exit("--judge needs answers; drop --no-answers.")
+    if not 1 <= args.top_k <= 20:
+        sys.exit("--top-k must be between 1 and 20.")
+    if args.deep_k < args.top_k:
+        sys.exit("--deep-k must be at least --top-k.")
+    if args.limit is not None and args.limit < 1:
+        sys.exit("--limit must be positive.")
 
     corpus = load_corpus(args.corpus)
     questions = load_questions(args.dataset)
@@ -84,6 +106,8 @@ def main(argv: list[str] | None = None) -> None:
         questions = [q for q in questions if q.type in args.types]
     if args.limit:
         questions = questions[: args.limit]
+    if not questions:
+        sys.exit("No questions match the selected dataset, types, and limit.")
 
     from evaluation import pipeline
 
@@ -108,6 +132,8 @@ def main(argv: list[str] | None = None) -> None:
         "questions": len(questions),
         "answers": not args.no_answers,
         "judges": args.judge,
+        "dataset_sha256": _sha256(args.dataset),
+        "corpus_sha256": _corpus_sha256(args.corpus),
         **pipeline.describe_configuration(),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

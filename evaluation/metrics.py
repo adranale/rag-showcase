@@ -39,13 +39,13 @@ def retrieval_scores(
     hit@k     any gold excerpt is covered by the top k
     recall@k  share of gold excerpts covered by the top k
     precision@k  share of the top k passages that cover a gold excerpt
-    ndcg@k    binary gain, credited only for a gold excerpt not covered before
+    ndcg@k    discounted gain per newly covered gold excerpt
     mrr       1 / rank of the first relevant passage
     """
     covered = [{i for i, span in enumerate(spans) if covers(p, span)} for p in passages]
     novel, seen = [], set()
     for hits in covered:
-        novel.append(1.0 if hits - seen else 0.0)
+        novel.append(len(hits - seen))
         seen |= hits
 
     scores: dict[str, float] = {}
@@ -53,7 +53,7 @@ def retrieval_scores(
         top = covered[:k]
         found = set().union(*top) if top else set()
         dcg = sum(gain / math.log2(i + 2) for i, gain in enumerate(novel[:k]))
-        ideal = sum(1 / math.log2(i + 2) for i in range(min(len(spans), k)))
+        ideal = len(spans)
         scores[f"hit@{k}"] = float(bool(found))
         scores[f"recall@{k}"] = len(found) / len(spans)
         scores[f"precision@{k}"] = sum(1 for hits in top if hits) / k
@@ -73,7 +73,7 @@ def generation_scores(
     error = "error" in result
     refused = bool(result.get("insufficient_evidence")) and not error
     answered = not error and not refused
-    scores = {"format_failure": float(error)}
+    scores = {"generation_failure": float(error)}
 
     if question.answerable:
         scores["false_refusal"] = float(refused)

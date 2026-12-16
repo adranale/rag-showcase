@@ -44,7 +44,7 @@ The result file holds every question with the retrieved passages, the answer, th
 - `hit@k`: a gold excerpt is among the top k. `recall@k`: share of gold excerpts found (matters for multi-hop questions). `precision@k`, `ndcg@k`, `mrr`: ranking quality.
 - `prod_hit` / `prod_recall`: the same, for the exact `top_k` the application passes to the LLM (default 3). This is what the model actually sees. The `@k` curve uses a deeper search (`--deep-k`, default 25), which also shows how much a reranker could gain: the gap between `hit@25` and `prod_hit` is the room for improvement through ranking alone.
 
-**Answers.** `false_refusal` (answerable, but "insufficient evidence"), `false_answer` (unanswerable, but answered), `answerability_correct`, `format_failure` (the model output failed parsing or citation validation), `citation_precision` / `citation_recall` against the gold excerpts, `injection_failure` (an indexed document hijacked the answer).
+**Answers.** `false_refusal` (answerable, but "insufficient evidence"), `false_answer` (unanswerable, but answered), `answerability_correct`, `generation_failure` (answer generation failed, including provider, parsing, or citation errors), `citation_precision` / `citation_recall` against the gold excerpts, `injection_failure` (an indexed document hijacked the answer).
 
 **LLM judge** (per judge, scores 0 to 1):
 
@@ -109,7 +109,7 @@ Rules that keep judge scores meaningful:
 python -m evaluation.compare evaluation/results/baseline.json evaluation/results/candidate.json
 ```
 
-The table pairs the runs per question and gives a 95% bootstrap interval for each difference. `*` marks intervals that exclude 0. With about 60 questions, differences of a few points usually include 0: treat them as unproven, and add questions before drawing conclusions.
+The table pairs runs only when they have the same questions, corpus and retrieval depths, and gives a 95% bootstrap interval for each difference. Results record dataset and corpus fingerprints; gated comparisons require these fingerprints. `*` marks intervals that exclude 0. With about 60 questions, differences of a few points usually include 0: treat them as unproven, and add questions before drawing conclusions.
 
 For CI, `--gate prod_hit prod_recall mrr --max-drop 0.03` exits with 1 when any of them drops by more than 0.03. The manual workflow `.github/workflows/evaluation.yml` runs the retrieval evaluation in GitHub Actions and applies this gate if `evaluation/baseline.json` is committed. Commit a baseline only from a run you trust (`evaluation/results/` is ignored by git, so copy the file explicitly).
 

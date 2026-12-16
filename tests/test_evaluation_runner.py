@@ -113,7 +113,7 @@ def test_refusals_and_errors_count_as_wrong_end_to_end():
     overall = run_evaluation(QUESTIONS, CORPUS, Components(oracle_retrieve, broken))[
         "summary"
     ]["overall"]
-    assert overall["format_failure"] == 1.0
+    assert overall["generation_failure"] == 1.0
 
 
 def test_judge_failures_are_missing_not_zero():
@@ -148,10 +148,61 @@ def test_report_renders_all_sections():
         assert heading in text
 
 
+def test_report_preserves_judge_model_names():
+    summary = {
+        "overall": {
+            "judge:gemini:my-model:correctness": 1.0,
+            "judge:gemini:my-model:end_to_end_correct": 0.5,
+        },
+        "counts": {"questions": 1, "answerable": 1, "unanswerable": 0},
+        "by_type": {},
+        "latency_ms": {},
+        "judge_failures": {},
+    }
+    text = format_summary(summary)
+    assert "| gemini:my-model | 1.000 | 0.500 |" in text
+
+
 def _result(retrieve, label):
     result = run_evaluation(QUESTIONS, CORPUS, Components(retrieve=retrieve))
-    result["meta"] = {"label": label}
+    result["meta"] = {
+        "label": label,
+        "dataset_sha256": "dataset",
+        "corpus_sha256": "corpus",
+        "top_k": 3,
+        "deep_k": 25,
+    }
     return result
+
+
+def test_compare_rejects_incomplete_question_coverage():
+    good = _result(oracle_retrieve, "good")
+    bad = _result(oracle_retrieve, "bad")
+    bad["records"].pop()
+    with pytest.raises(ValueError, match="different question IDs"):
+        compare.compare(good, bad)
+
+
+def test_compare_rejects_different_metric_coverage():
+    good = _result(oracle_retrieve, "good")
+    bad = _result(oracle_retrieve, "bad")
+    del bad["records"][0]["metrics"]["prod_hit"]
+    with pytest.raises(ValueError, match="missing for different questions"):
+        compare.compare(good, bad)
+
+
+def test_gated_compare_requires_matching_fingerprints(tmp_path):
+    good = _result(oracle_retrieve, "good")
+    bad = _result(oracle_retrieve, "bad")
+    bad["meta"]["dataset_sha256"] = "different"
+    paths = []
+    for name, result in (("a.json", good), ("b.json", bad)):
+        path = tmp_path / name
+        path.write_text(json.dumps(result), encoding="utf-8")
+        paths.append(str(path))
+    with pytest.raises(SystemExit) as exit_info:
+        compare.main([*paths, "--gate", "prod_hit"])
+    assert exit_info.value.code == 2
 
 
 def test_compare_detects_a_regression_and_gate_fails(tmp_path, capsys):
@@ -214,6 +265,8 @@ def test_run_cli_writes_a_result_file(tmp_path, monkeypatch, capsys):
     data = json.loads(out.read_text(encoding="utf-8"))
     assert data["meta"]["label"] == "smoke" and data["meta"]["questions"] == 5
     assert data["meta"]["embedding_model"] == "fake" and data["meta"]["answers"] is True
+    assert len(data["meta"]["dataset_sha256"]) == 64
+    assert len(data["meta"]["corpus_sha256"]) == 64
     assert len(data["records"]) == 5
     assert "Retrieval" in capsys.readouterr().out
 

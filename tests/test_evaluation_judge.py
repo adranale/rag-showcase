@@ -47,6 +47,17 @@ def test_faithfulness_is_the_share_of_supported_claims():
     assert verdict["reason"] == "c" and verdict["claims"] == 4
 
 
+def test_faithfulness_requires_boolean_supported_values():
+    judge = Judge(
+        "fake",
+        lambda s, u: reply(claims=[{"claim": "a", "supported": "false"}]),
+        retries=0,
+    )
+    verdict = judge.faithfulness("q", "a", ["p"])
+    assert verdict["score"] is None
+    assert "boolean supported value" in verdict["error"]
+
+
 def test_faithfulness_label_supported_when_all_claims_hold():
     judge = Judge(
         "fake", lambda s, u: reply(claims=[{"claim": "a", "supported": True}])
@@ -104,6 +115,25 @@ def test_cache_avoids_a_second_call(tmp_path):
     Judge("other", chat, cache).correctness("q", "r", "a")
     Judge("fake", chat, cache).correctness("q", "r", "different")
     assert len(calls) == 3
+
+
+def test_invalid_reply_is_not_cached_and_can_be_retried(tmp_path):
+    cache_path = tmp_path / "cache.jsonl"
+    cache = JudgeCache(cache_path)
+    judge = Judge("fake", lambda s, u: reply(verdict="maybe", reason=""), cache)
+    judge.correctness("q", "r", "a")
+
+    calls = []
+
+    def corrected(system, user):
+        calls.append(1)
+        return reply(verdict="correct", reason="")
+
+    verdict = Judge("fake", corrected, JudgeCache(cache_path)).correctness(
+        "q", "r", "a"
+    )
+    assert verdict["score"] == 1.0
+    assert len(calls) == 1
 
 
 def test_make_chat_validates_the_spec(monkeypatch):

@@ -65,7 +65,13 @@ def format_summary(summary: dict) -> str:
         rows = [[k, _fmt(overall[k])] for k in generation]
         parts += ["\n**Answers**", _table(["metric", "value"], rows)]
 
-    judged = sorted({k.split(":")[1] for k in overall if k.startswith("judge:")})
+    judged = sorted(
+        {
+            key.removeprefix("judge:").rsplit(":", 1)[0]
+            for key in overall
+            if key.startswith("judge:")
+        }
+    )
     if judged:
         rubrics = ("correctness", "end_to_end_correct", "faithfulness", "relevancy")
         rows = [

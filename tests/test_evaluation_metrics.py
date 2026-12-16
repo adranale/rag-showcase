@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from evaluation.metrics import (
@@ -85,6 +87,16 @@ def test_multi_gold_recall_and_bounded_ndcg():
     assert 0 < scores["ndcg@3"] <= 1.0
 
 
+def test_ndcg_rewards_one_chunk_covering_multiple_gold_spans():
+    other = GoldSpan("doc", 500, 600, "other")
+    in_one_chunk = retrieval_scores([passage(90, 610)], [SPAN, other], ks=(3,))
+    across_chunks = retrieval_scores(
+        [passage(90, 210), passage(500, 600)], [SPAN, other], ks=(3,)
+    )
+    assert in_one_chunk["ndcg@3"] == 1.0
+    assert across_chunks["ndcg@3"] == pytest.approx((1 + 1 / math.log2(3)) / 2)
+
+
 def test_answerable_answer_scores_citations():
     spans = [SPAN]
     result = {
@@ -104,7 +116,8 @@ def test_false_refusal_and_error_on_answerable():
     assert refused["false_refusal"] == 1.0 and refused["answerability_correct"] == 0.0
     assert "citation_precision" not in refused
     errored = generation_scores({"error": "bad json"}, question(), [SPAN])
-    assert errored["format_failure"] == 1.0 and errored["answerability_correct"] == 0.0
+    assert errored["generation_failure"] == 1.0
+    assert errored["answerability_correct"] == 0.0
 
 
 def test_unanswerable_questions():
