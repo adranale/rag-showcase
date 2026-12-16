@@ -89,6 +89,7 @@ pytest                                   # some tests need the database
 
 - [Multi-user mode](docs/multi-user.md): isolation, login, invite links, API endpoints, local setup, limitations
 - [Ingestion](docs/ingestion.md): sync pipeline, supported files, OCR, change tracking, sample data
+- [Evaluation](docs/evaluation.md): measure retrieval and answer quality (gold questions, metrics, LLM judge)
 - [Azure deployment](docs/deployment.md): architecture, provisioning, multi-user upgrade, auto-stop, security, cost, cleanup
 - [Security policy](SECURITY.md)
 

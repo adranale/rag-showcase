@@ -1,0 +1,111 @@
+name: Evaluation
+
+# Manual trigger. Loads evaluation/corpus into a throw-away PostgreSQL and measures
+# retrieval (no LLM, no cost). Tick "answers" to also generate answers with the
+# GENERATION_* / AZURE_OPENAI_* secrets, and add judge specs to score them (see
+# docs/evaluation.md). The result JSON is uploaded as an artifact; if
+# evaluation/baseline.json exists, the run is compared with it and fails when the
+# retrieval metrics drop by more than 0.03.
+on:
+  workflow_dispatch:
+    inputs:
+      answers:
+        description: Also generate answers (needs the Azure OpenAI secrets)
+        type: boolean
+        default: false
+      judges:
+        description: "Judge specs, space separated, e.g. gemini:gemini-3.5-flash-lite (needs answers)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      db:
+        image: pgvector/pgvector:0.8.7-pg16-trixie
+        env:
+          POSTGRES_DB: rag
+          POSTGRES_USER: rag
+          POSTGRES_PASSWORD: local_dev_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rag -d rag"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://rag:local_dev_only@127.0.0.1:5432/rag
+      OWNER_EMAIL: eval@example.test
+      SAMPLE_DATA_DIR: evaluation/corpus
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+      GENERATION_PROVIDER: azure_openai
+      AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+      AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
+      AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .hf-cache
+          key: hf-${{ hashFiles('app/config.py') }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+
+      - name: Unit tests of the evaluation code
+        run: |
+          python -m pip install pytest
+          python -m pytest tests/test_evaluation_*.py -q
+
+      - name: Load the evaluation corpus
+        run: |
+          python -m ops.init_db
+          python -m ingestion.sample_data
+          python -m ingestion.embed
+
+      - name: Run the evaluation
+        env:
+          ANSWERS: ${{ inputs.answers }}
+          JUDGES: ${{ inputs.judges }}
+        run: |
+          args=(--user "$OWNER_EMAIL" --out evaluation/results/run.json --label "ci-${GITHUB_SHA::7}")
+          if [ "$ANSWERS" != "true" ]; then
+            args+=(--no-answers)
+          fi
+          for judge in $JUDGES; do
+            args+=(--judge "$judge")
+          done
+          python -m evaluation.run "${args[@]}" | tee "$GITHUB_STEP_SUMMARY"
+
+      - name: Compare with the committed baseline
+        run: |
+          if [ -f evaluation/baseline.json ]; then
+            python -m evaluation.compare evaluation/baseline.json evaluation/results/run.json \
+              --gate prod_hit prod_recall mrr --max-drop 0.03 | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No evaluation/baseline.json committed yet; nothing to compare with."
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: evaluation-results
+          path: evaluation/results/
