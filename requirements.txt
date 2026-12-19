@@ -113,7 +113,7 @@ sympy==1.14.0
 tenacity==9.2.1
 threadpoolctl==3.8.0
 tiktoken==0.14.0
-tokenizers==0.23.3
+tokenizers==1.0.0
 toml==0.10.2
 torch==2.15.0
 tqdm==4.70.1
