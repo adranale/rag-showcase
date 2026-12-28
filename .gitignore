@@ -12,3 +12,7 @@ data/sample/
 output/
 /graphify-out/
 failed-files-paths.csv
+
+# evaluation (see docs/evaluation.md)
+evaluation/results/
+evaluation/.cache/
