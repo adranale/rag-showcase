@@ -79,10 +79,9 @@ def format_summary(summary: dict) -> str:
             for name in judged
         ]
         parts += ["\n**LLM judge**", _table(["judge", *rubrics], rows)]
-        if any(summary["judge_failures"].values()):
-            parts.append(
-                f"\nJudge failures (unparsable replies): {summary['judge_failures']}"
-            )
+    failures = summary["judge_failures"]
+    if any(failures.values()):
+        parts.append(f"\nJudge failures (API errors or invalid replies): {failures}")
 
     latency = summary["latency_ms"]
     rows = [[k, _fmt(v, 0)] for k, v in latency.items() if v is not None]

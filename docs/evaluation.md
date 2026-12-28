@@ -53,7 +53,7 @@ The result file holds every question with the retrieved passages, the answer, th
 - `relevancy`: does the answer address the question.
 - `end_to_end_correct`: correctness over *all* answerable questions, counting refusals and format failures as wrong. This is the single number to watch.
 
-Judge replies that cannot be parsed are counted in `judge_failures` and left out of the averages, never scored as 0.
+Judge API errors and invalid replies are counted in `judge_failures` and left out of the affected averages, never scored as 0.
 
 ## The dataset
 
@@ -87,6 +87,8 @@ The judge is offline only; the application never calls it. Judge specs are `prov
 | `ollama:<model>` | `OLLAMA_BASE_URL` (optional) |
 
 Check the provider's model list for the current model names. `JUDGE_TEMPERATURE` (default 0) applies to all providers. Several `--judge` options can be combined; each is scored separately, so disagreements are visible.
+
+The Evaluation workflow reads `JUDGE_REQUESTS_PER_MINUTE` from the GitHub Actions repository variable (Settings → Secrets and variables → Actions → Variables). The repository is configured for 12 RPM. For local runs, set the same environment variable; unset, empty, or `0` means no pacing. Pacing applies to all judges except Ollama and includes SDK retries. Check your project's quota on the [AI Studio rate-limit page](https://aistudio.google.com/rate-limit) and set the value a little below the RPM limit. At 12 RPM, 143 judge calls take about 12 minutes. Concurrent usage and daily or token limits can still trigger HTTP 429.
 
 Rules that keep judge scores meaningful:
 

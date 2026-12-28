@@ -128,6 +128,9 @@ def test_judge_failures_are_missing_not_zero():
     result = run_evaluation(QUESTIONS[:5], CORPUS, comps)
     assert "judge:bad:end_to_end_correct" not in result["summary"]["overall"]
     assert result["summary"]["judge_failures"]["bad"] > 0
+    assert "Judge failures (API errors or invalid replies)" in format_summary(
+        result["summary"]
+    )
 
 
 def test_deep_and_served_retrieval_are_separate_calls():
