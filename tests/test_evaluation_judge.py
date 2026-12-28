@@ -148,7 +148,7 @@ def test_make_chat_validates_the_spec(monkeypatch):
         make_chat("gemini:gemini-3.5-flash-lite")
 
 
-def test_flash_lite_paces_api_and_invalid_reply_retries(monkeypatch, tmp_path):
+def _paced_attempts(monkeypatch, tmp_path, rpm=None):
     now = 0.0
     attempts = []
 
@@ -183,6 +183,10 @@ def test_flash_lite_paces_api_and_invalid_reply_retries(monkeypatch, tmp_path):
         )
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    if rpm is None:
+        monkeypatch.delenv("JUDGE_REQUESTS_PER_MINUTE", raising=False)
+    else:
+        monkeypatch.setenv("JUDGE_REQUESTS_PER_MINUTE", rpm)
     monkeypatch.setattr(judge_module, "monotonic", lambda: now)
     monkeypatch.setattr(judge_module, "sleep", sleep)
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", respond)
@@ -190,4 +194,19 @@ def test_flash_lite_paces_api_and_invalid_reply_retries(monkeypatch, tmp_path):
     judge = Judge(spec, make_chat(spec), JudgeCache(tmp_path / "judge.jsonl"))
     assert judge.correctness("q", "ref", "ans")["score"] == 1.0
     assert judge.correctness("q", "ref", "ans")["score"] == 1.0
-    assert attempts == [0.0, 5.0, 10.0]
+    return attempts
+
+
+def test_gemini_paces_api_and_invalid_reply_retries(monkeypatch, tmp_path):
+    assert _paced_attempts(monkeypatch, tmp_path) == [0.0, 5.0, 10.0]
+
+
+def test_requests_per_minute_can_be_overridden(monkeypatch, tmp_path):
+    assert _paced_attempts(monkeypatch, tmp_path, "30") == [0.0, 2.0, 4.0]
+
+
+def test_invalid_requests_per_minute_is_rejected(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("JUDGE_REQUESTS_PER_MINUTE", "fast")
+    with pytest.raises(SystemExit, match="non-negative integer"):
+        make_chat("gemini:gemini-3.5-flash-lite")
