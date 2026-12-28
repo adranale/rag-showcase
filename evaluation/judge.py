@@ -28,9 +28,6 @@ if TYPE_CHECKING:
 
 RUBRIC_VERSION = "1"
 CACHE_PATH = Path(__file__).resolve().parent / ".cache" / "judge.jsonl"
-# Default pacing per provider; JUDGE_REQUESTS_PER_MINUTE overrides it (0 disables).
-# Gemini quotas are per Google project and visible only in AI Studio, not via the API.
-DEFAULT_REQUESTS_PER_MINUTE = {"gemini": 12}
 
 ChatFn = Callable[[str, str], str]
 
@@ -241,11 +238,11 @@ def _need(name: str) -> str:
     return value
 
 
-def _requests_per_minute(provider: str) -> int:
+def _requests_per_minute() -> int:
     raw = os.getenv("JUDGE_REQUESTS_PER_MINUTE", "").strip()
     if not raw:
-        return DEFAULT_REQUESTS_PER_MINUTE.get(provider, 0)
-    if not raw.isdigit():
+        return 0
+    if not (raw.isascii() and raw.isdecimal()):
         raise SystemExit(
             f"JUDGE_REQUESTS_PER_MINUTE must be a non-negative integer, got {raw!r}"
         )
@@ -280,13 +277,13 @@ def make_chat(spec: str) -> ChatFn:
 
     JUDGE_TEMPERATURE (default 0) applies to all providers.
     JUDGE_REQUESTS_PER_MINUTE paces all providers except Ollama
-    (default 12 for gemini, unpaced otherwise; 0 disables).
+    (unset or 0 disables).
     """
     provider, _, model = spec.partition(":")
     if not model:
         raise SystemExit(f"Judge spec must look like provider:model, got {spec!r}")
     temperature = float(os.getenv("JUDGE_TEMPERATURE", "0"))
-    rpm = _requests_per_minute(provider)
+    rpm = _requests_per_minute()
     http_client = _paced_http_client(rpm) if rpm and provider != "ollama" else None
 
     if provider in PRESETS or provider == "openai_compatible":

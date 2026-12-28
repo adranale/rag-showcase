@@ -88,7 +88,7 @@ The judge is offline only; the application never calls it. Judge specs are `prov
 
 Check the provider's model list for the current model names. `JUDGE_TEMPERATURE` (default 0) applies to all providers. Several `--judge` options can be combined; each is scored separately, so disagreements are visible.
 
-Judges are paced by `JUDGE_REQUESTS_PER_MINUTE` (default 12 for `gemini:*`, unpaced for other providers; `0` disables). The pacing spaces every HTTP attempt, including SDK retries. The Gemini API does not expose a project's quota through the API key; read it in the [AI Studio rate-limit page](https://aistudio.google.com/rate-limit) and set the value a little below the RPM limit. In GitHub Actions, set the repository variable `JUDGE_REQUESTS_PER_MINUTE` (Settings → Secrets and variables → Actions → Variables) to change it without a code change. At 12 RPM, the 143 judge calls of a full run take about 12 minutes. Concurrent usage of the same Google project and separate daily or token limits can still trigger HTTP 429.
+The Evaluation workflow reads `JUDGE_REQUESTS_PER_MINUTE` from the GitHub Actions repository variable (Settings → Secrets and variables → Actions → Variables). The repository is configured for 12 RPM. For local runs, set the same environment variable; unset, empty, or `0` means no pacing. Pacing applies to all judges except Ollama and includes SDK retries. Check your project's quota on the [AI Studio rate-limit page](https://aistudio.google.com/rate-limit) and set the value a little below the RPM limit. At 12 RPM, 143 judge calls take about 12 minutes. Concurrent usage and daily or token limits can still trigger HTTP 429.
 
 Rules that keep judge scores meaningful:
 

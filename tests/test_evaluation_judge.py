@@ -148,7 +148,7 @@ def test_make_chat_validates_the_spec(monkeypatch):
         make_chat("gemini:gemini-3.5-flash-lite")
 
 
-def _paced_attempts(monkeypatch, tmp_path, rpm=None):
+def _paced_attempts(monkeypatch, tmp_path, rpm):
     now = 0.0
     attempts = []
 
@@ -198,7 +198,12 @@ def _paced_attempts(monkeypatch, tmp_path, rpm=None):
 
 
 def test_gemini_paces_api_and_invalid_reply_retries(monkeypatch, tmp_path):
-    assert _paced_attempts(monkeypatch, tmp_path) == [0.0, 5.0, 10.0]
+    assert _paced_attempts(monkeypatch, tmp_path, "12") == [0.0, 5.0, 10.0]
+
+
+@pytest.mark.parametrize("rpm", [None, "", "0"])
+def test_requests_are_unpaced_without_a_limit(monkeypatch, tmp_path, rpm):
+    assert _paced_attempts(monkeypatch, tmp_path, rpm) == [0.0, 0.0, 0.0]
 
 
 def test_requests_per_minute_can_be_overridden(monkeypatch, tmp_path):
