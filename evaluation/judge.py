@@ -20,6 +20,11 @@ import os
 import re
 from collections.abc import Callable
 from pathlib import Path
+from time import monotonic, sleep
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from httpx2 import Client, Request
 
 RUBRIC_VERSION = "1"
 CACHE_PATH = Path(__file__).resolve().parent / ".cache" / "judge.jsonl"
@@ -233,6 +238,23 @@ def _need(name: str) -> str:
     return value
 
 
+def _paced_http_client(requests_per_minute: int) -> Client:
+    from openai import DefaultHttpxClient
+
+    interval = 60 / requests_per_minute
+    next_request = monotonic()
+
+    def pace(_request: Request) -> None:
+        nonlocal next_request
+        delay = next_request - monotonic()
+        if delay > 0:
+            sleep(delay)
+        next_request = monotonic() + interval
+
+    # Pace actual HTTP attempts, including automatic SDK retries.
+    return DefaultHttpxClient(event_hooks={"request": [pace]})
+
+
 def make_chat(spec: str) -> ChatFn:
     """Chat function for a `provider:model` spec.
 
@@ -257,6 +279,11 @@ def make_chat(spec: str) -> ChatFn:
             key = _need(key_env)
         from langchain_openai import ChatOpenAI
 
+        http_client = (
+            _paced_http_client(12)
+            if (provider, model) == ("gemini", "gemini-3.5-flash-lite")
+            else None
+        )
         llm = ChatOpenAI(
             model=model,
             base_url=base_url,
@@ -264,6 +291,7 @@ def make_chat(spec: str) -> ChatFn:
             temperature=temperature,
             timeout=120.0,
             max_retries=2,
+            http_client=http_client,
         )
     elif provider == "azure_openai":
         from langchain_openai import AzureChatOpenAI

@@ -53,7 +53,7 @@ The result file holds every question with the retrieved passages, the answer, th
 - `relevancy`: does the answer address the question.
 - `end_to_end_correct`: correctness over *all* answerable questions, counting refusals and format failures as wrong. This is the single number to watch.
 
-Judge replies that cannot be parsed are counted in `judge_failures` and left out of the averages, never scored as 0.
+Judge API errors and invalid replies are counted in `judge_failures` and left out of the affected averages, never scored as 0.
 
 ## The dataset
 
@@ -87,6 +87,8 @@ The judge is offline only; the application never calls it. Judge specs are `prov
 | `ollama:<model>` | `OLLAMA_BASE_URL` (optional) |
 
 Check the provider's model list for the current model names. `JUDGE_TEMPERATURE` (default 0) applies to all providers. Several `--judge` options can be combined; each is scored separately, so disagreements are visible.
+
+The `gemini:gemini-3.5-flash-lite` judge spaces HTTP attempts (including retries) at least five seconds apart, targeting 12 requests per minute below the evaluation project's observed 15 RPM limit. This keeps all questions and rubrics in the run; 143 uncached verdicts take about 12 minutes or more to judge. Concurrent usage of the same Google project and separate daily or token limits can still trigger HTTP 429.
 
 Rules that keep judge scores meaningful:
 
