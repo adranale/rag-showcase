@@ -62,8 +62,20 @@ def format_summary(summary: dict) -> str:
         if not ("@" in k or k.startswith(("prod_", "judge:")) or k == "mrr")
     ]
     if generation:
-        rows = [[k, _fmt(overall[k])] for k in generation]
-        parts += ["\n**Answers**", _table(["metric", "value"], rows)]
+        coverage = summary["metric_coverage"]
+        rows = [
+            [
+                k,
+                _fmt(overall[k]),
+                (
+                    f"{coverage[k]}/{counts['answerable']} answerable"
+                    if k in ("citation_precision", "citation_recall")
+                    else "–"
+                ),
+            ]
+            for k in generation
+        ]
+        parts += ["\n**Answers**", _table(["metric", "value", "coverage"], rows)]
 
     judged = sorted(
         {

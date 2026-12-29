@@ -113,7 +113,27 @@ python -m evaluation.compare evaluation/results/baseline.json evaluation/results
 
 The table pairs runs only when they have the same questions, corpus and retrieval depths, and gives a 95% bootstrap interval for each difference. Results record dataset and corpus fingerprints; gated comparisons require these fingerprints. `*` marks intervals that exclude 0. With about 60 questions, differences of a few points usually include 0: treat them as unproven, and add questions before drawing conclusions.
 
-For CI, `--gate prod_hit prod_recall mrr --max-drop 0.03` exits with 1 when any of them drops by more than 0.03. The manual workflow `.github/workflows/evaluation.yml` runs the retrieval evaluation in GitHub Actions and applies this gate if `evaluation/baseline.json` is committed. Commit a baseline only from a run you trust (`evaluation/results/` is ignored by git, so copy the file explicitly).
+### CI quality gate
+
+The **Evaluation** workflow is independent of the image build:
+
+- **Branch pushes:** run retrieval only. Regressions are reported but do not fail the push evaluation or interrupt builds.
+- **PRs to `main`:** the required **RAG quality gate** checks retrieval and answers with `gemini:gemini-3.5-flash-lite`. It tests the proposed merge against the baseline from the PR's `main` base commit, not a baseline supplied by the PR. There are no PR path filters.
+- **Manual runs:** optionally generate answers and use custom judges. The retrieval gate still applies; answer and judge scores are report-only.
+
+The workflow uploads `run.json` and `comparison.md` before enforcing the gate. The thresholds apply to the observed paired score differences, whether or not the confidence interval excludes zero:
+
+| Metric | Maximum regression |
+|---|---|
+| `prod_hit`, `prod_recall`, `mrr` | 3 percentage points |
+| Answerability, generation failures, false refusals, citation precision/recall, judge correctness and end-to-end correctness | 10 percentage points |
+| False answers | 10 percentage points or one question, whichever is larger (one of eight is 12.5 points on this dataset) |
+
+Error rates regress when they rise. Retrieval and unconditional answer metrics need complete coverage of their eligible questions. Citation and judge correctness scores are paired only on questions scored in both runs. These metrics, and end-to-end correctness, may lose baseline scores on up to 10% of eligible questions; the candidate must also have end-to-end scores for at least 95% of answerable questions. The report shows baseline, candidate and paired counts. Refusals do not get artificial zero citation scores.
+
+If the PR cannot use the model secrets (for example, a fork or Dependabot PR), the workflow reports retrieval but the required check fails. After reviewing the changes, a maintainer can bring them into a trusted branch in this repository and open a new PR. Never run untrusted PR code with secrets via `pull_request_target`.
+
+To reproduce the retrieval policy, add `--ci` to `evaluation.compare`; for the full policy, add `--ci --judge gemini:gemini-3.5-flash-lite`. For other comparisons, `--metrics` selects the rows and `--gate` provides the strict higher-is-better gate. Commit a baseline only from a run you trust (`evaluation/results/` is ignored by git). Changes to the benchmark require a coordinated baseline update: a PR's own baseline cannot clear a fingerprint mismatch with `main`.
 
 ## Limitations
 

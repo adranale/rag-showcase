@@ -1,12 +1,12 @@
 name: Evaluation
 
-# Manual trigger. Loads evaluation/corpus into a throw-away PostgreSQL and measures
-# retrieval (no LLM, no cost). Tick "answers" to also generate answers with the
-# GENERATION_* / AZURE_OPENAI_* secrets, and add judge specs to score them (see
-# docs/evaluation.md). The result JSON is uploaded as an artifact; if
-# evaluation/baseline.json exists, the run is compared with it and fails when the
-# retrieval metrics drop by more than 0.03.
+# Pushes report retrieval regressions without blocking builds. PRs to main run
+# the full required gate. Manual runs retain optional answers and custom judges.
 on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       answers:
@@ -23,6 +23,8 @@ permissions:
 
 jobs:
   evaluate:
+    # A push or manual run for the same commit must not satisfy the required PR check.
+    name: ${{ github.event_name == 'pull_request' && 'RAG quality gate' || 'RAG evaluation' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -45,12 +47,8 @@ jobs:
       SAMPLE_DATA_DIR: evaluation/corpus
       HF_HOME: ${{ github.workspace }}/.hf-cache
       GENERATION_PROVIDER: azure_openai
-      AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
-      AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
-      AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       JUDGE_REQUESTS_PER_MINUTE: ${{ vars.JUDGE_REQUESTS_PER_MINUTE }}
+      MERGE_JUDGE: gemini:gemini-3.5-flash-lite
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -85,32 +83,74 @@ jobs:
           python -m ingestion.embed
 
       - name: Run the evaluation
+        id: run
         shell: bash
         env:
-          ANSWERS: ${{ inputs.answers }}
-          JUDGES: ${{ inputs.judges }}
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+          TRUSTED_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
+          ANSWERS: ${{ github.event_name == 'pull_request' || inputs.answers }}
+          JUDGES: ${{ github.event_name == 'pull_request' && env.MERGE_JUDGE || inputs.judges }}
+          AZURE_OPENAI_ENDPOINT: ${{ (github.event_name == 'pull_request' || inputs.answers) && secrets.AZURE_OPENAI_ENDPOINT || '' }}
+          AZURE_OPENAI_DEPLOYMENT: ${{ (github.event_name == 'pull_request' || inputs.answers) && secrets.AZURE_OPENAI_DEPLOYMENT || '' }}
+          AZURE_OPENAI_API_KEY: ${{ (github.event_name == 'pull_request' || inputs.answers) && secrets.AZURE_OPENAI_API_KEY || '' }}
+          GEMINI_API_KEY: ${{ (github.event_name == 'pull_request' || inputs.answers) && secrets.GEMINI_API_KEY || '' }}
+          OPENROUTER_API_KEY: ${{ inputs.answers && secrets.OPENROUTER_API_KEY || '' }}
         run: |
+          if [[ "$IS_PR" == true && ( "$TRUSTED_PR" != true || -z "$AZURE_OPENAI_ENDPOINT" \
+                || -z "$AZURE_OPENAI_DEPLOYMENT" || -z "$AZURE_OPENAI_API_KEY" || -z "$GEMINI_API_KEY" ) ]]; then
+            echo "retrieval_only=true" >> "$GITHUB_OUTPUT"
+            echo "**Full PR evaluation unavailable:** requires a trusted same-repository PR and model secrets. Reporting retrieval only; this cannot pass the merge gate." >> "$GITHUB_STEP_SUMMARY"
+            ANSWERS=false
+            JUDGES=
+          fi
           args=(--user "$OWNER_EMAIL" --out evaluation/results/run.json --label "ci-${GITHUB_SHA::7}")
-          if [ "$ANSWERS" != "true" ]; then
+          if [[ "$ANSWERS" != true ]]; then
             args+=(--no-answers)
           fi
-          for judge in $JUDGES; do
+          read -r -a judges <<< "$JUDGES"
+          for judge in "${judges[@]}"; do
             args+=(--judge "$judge")
           done
-          python -m evaluation.run "${args[@]}" | tee "$GITHUB_STEP_SUMMARY"
+          python -m evaluation.run "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Compare with the committed baseline
+      - name: Compare with the baseline from main
+        id: compare
+        continue-on-error: true
         shell: bash
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || 'refs/heads/main' }}
+          FULL_GATE: ${{ github.event_name == 'pull_request' && steps.run.outputs.retrieval_only != 'true' }}
         run: |
-          if [ -f evaluation/baseline.json ]; then
-            python -m evaluation.compare evaluation/baseline.json evaluation/results/run.json \
-              --gate prod_hit prod_recall mrr --max-drop 0.03 | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "No evaluation/baseline.json committed yet; nothing to compare with."
+          args=(--ci)
+          if [[ "$FULL_GATE" == true ]]; then
+            args+=(--judge "$MERGE_JUDGE")
           fi
+          baseline="$RUNNER_TEMP/evaluation-baseline.json"
+          {
+            printf '\n### Baseline comparison\n\n'
+            git fetch --quiet --no-tags --depth=1 origin "$BASE_REF" &&
+              git show FETCH_HEAD:evaluation/baseline.json > "$baseline" &&
+              python -m evaluation.compare "$baseline" evaluation/results/run.json "${args[@]}"
+          } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" evaluation/results/comparison.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: evaluation-results
           path: evaluation/results/
+
+      - name: Enforce the quality gate
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        shell: bash
+        env:
+          RETRIEVAL_ONLY_FALLBACK: ${{ steps.run.outputs.retrieval_only }}
+          COMPARISON: ${{ steps.compare.outcome }}
+        run: |
+          if [[ "$RETRIEVAL_ONLY_FALLBACK" == true ]]; then
+            echo "::error::Full PR evaluation unavailable. See the Evaluation summary."
+            exit 1
+          fi
+          if [[ "$COMPARISON" != success ]]; then
+            echo "::error::Baseline comparison did not pass. See the Evaluation summary."
+            exit 1
+          fi

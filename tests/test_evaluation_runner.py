@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 
 import pytest
 
@@ -91,6 +92,15 @@ def test_answers_are_scored_and_judged():
     assert overall["judge:fake:end_to_end_correct"] == 1.0
     assert overall["judge:fake:faithfulness"] == 1.0
     assert result["summary"]["judge_failures"] == {"fake": 0}
+    assert result["summary"]["metric_coverage"]["citation_precision"] == sum(
+        q.answerable for q in QUESTIONS
+    )
+    assert f"| {sum(q.answerable for q in QUESTIONS)}/" in format_summary(
+        result["summary"]
+    )
+    assert f"{sum(q.answerable for q in QUESTIONS)} answerable |" in format_summary(
+        result["summary"]
+    )
     # Unanswerable questions are refused, so they never reach the judge.
     refused = next(r for r in result["records"] if not r["answerable"])
     assert refused["judge"]["fake"] == {}
@@ -114,6 +124,24 @@ def test_refusals_and_errors_count_as_wrong_end_to_end():
         "summary"
     ]["overall"]
     assert overall["generation_failure"] == 1.0
+
+
+def test_citation_report_shows_answerable_coverage_when_model_refuses():
+    first_answerable = next(q.question for q in QUESTIONS if q.answerable)
+
+    def refuse_one(question, passages):
+        if question == first_answerable:
+            return {"insufficient_evidence": True, "citations": []}
+        return honest_answer(question, passages)
+
+    result = run_evaluation(QUESTIONS, CORPUS, Components(oracle_retrieve, refuse_one))
+    report = format_summary(result["summary"])
+    assert result["summary"]["metric_coverage"]["citation_precision"] == 54
+    assert any(
+        line.startswith("| citation_precision |")
+        and line.endswith("| 54/55 answerable |")
+        for line in report.splitlines()
+    )
 
 
 def test_judge_failures_are_missing_not_zero():
@@ -222,6 +250,95 @@ def test_compare_detects_a_regression_and_gate_fails(tmp_path, capsys):
     assert exit_info.value.code == 1
     assert "REGRESSION" in capsys.readouterr().out
     compare.main([paths[0], paths[0], "--gate", "prod_hit"])  # identical runs pass
+
+
+@pytest.fixture
+def judged_result():
+    comps = Components(retrieve=oracle_retrieve, answer=honest_answer, judges=[judge()])
+    result = run_evaluation(QUESTIONS, CORPUS, comps)
+    result["meta"] = _result(oracle_retrieve, "baseline")["meta"] | {
+        "answers": True,
+        "judges": ["fake"],
+    }
+    return result
+
+
+def test_ci_gate_reports_retrieval_regression_and_missing_scores(tmp_path, capsys):
+    baseline, candidate = (
+        _result(oracle_retrieve, "good"),
+        _result(blind_retrieve, "bad"),
+    )
+    for record in candidate["records"]:
+        record["metrics"].pop("prod_recall", None)
+    paths = [tmp_path / "a.json", tmp_path / "b.json"]
+    for path, result in zip(paths, (baseline, candidate), strict=True):
+        path.write_text(json.dumps(result), encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        compare.main([*map(str, paths), "--ci"])
+    assert exc.value.code == 1
+    report = capsys.readouterr().out
+    assert "| prod_hit | 55 / 55 (55) |" in report
+    assert "regression exceeds limit" in report
+    assert "no paired scores" in report
+    assert "citation_recall" not in report
+
+
+def test_ci_gate_tolerates_one_extra_false_answer_but_blocks_two(judged_result):
+    candidate = deepcopy(judged_result)
+    unanswerable = [r for r in candidate["records"] if not r["answerable"]]
+    for index in range(2):
+        unanswerable[index]["metrics"].update(
+            false_answer=1.0, answerability_correct=0.0
+        )
+        report, failed = compare.quality_gate(judged_result, candidate, "fake")
+        assert failed == (index == 1)
+    assert any(
+        line.startswith("| false_answer |") and "FAIL" in line
+        for line in report.splitlines()
+    )
+
+
+def test_ci_gate_pairs_citations_only_where_both_have_scores(judged_result):
+    candidate = deepcopy(judged_result)
+    answerable = [r for r in candidate["records"] if r["answerable"]]
+    answerable[0]["metrics"].pop("citation_recall")
+    answerable[0]["metrics"].pop("citation_precision")
+    report, failed = compare.quality_gate(judged_result, candidate, "fake")
+    assert not failed
+    assert "| citation_recall | 55 / 54 (55) | 54 |" in report
+    for record in answerable[1:6]:
+        record["metrics"].pop("citation_recall")
+    report, failed = compare.quality_gate(judged_result, candidate, "fake")
+    assert failed
+    assert "lost 6 baseline scores" in report
+
+
+def test_ci_gate_requires_the_configured_judge_and_sufficient_coverage(judged_result):
+    candidate = deepcopy(judged_result)
+    answerable = [r for r in candidate["records"] if r["answerable"]]
+    for record in answerable[:3]:
+        record["metrics"].pop("judge:fake:correctness")
+        record["metrics"].pop("judge:fake:end_to_end_correct")
+    report, failed = compare.quality_gate(judged_result, candidate, "fake")
+    assert failed
+    assert "candidate judge coverage below 95%" in report
+    candidate["meta"]["judges"] = []
+    with pytest.raises(ValueError, match="must generate answers and use judge"):
+        compare.quality_gate(judged_result, candidate, "fake")
+
+
+def test_ci_gate_blocks_a_large_end_to_end_drop_with_complete_coverage(judged_result):
+    candidate = deepcopy(judged_result)
+    answerable = [r for r in candidate["records"] if r["answerable"]]
+    for record in answerable[:6]:
+        record["metrics"]["judge:fake:end_to_end_correct"] = 0.0
+    report, failed = compare.quality_gate(judged_result, candidate, "fake")
+    assert failed
+    assert any(
+        line.startswith("| judge:fake:end_to_end_correct |")
+        and "regression exceeds limit" in line
+        for line in report.splitlines()
+    )
 
 
 def test_calibration_sheet_and_agreement():
