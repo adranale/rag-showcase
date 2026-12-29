@@ -91,6 +91,15 @@ def test_answers_are_scored_and_judged():
     assert overall["judge:fake:end_to_end_correct"] == 1.0
     assert overall["judge:fake:faithfulness"] == 1.0
     assert result["summary"]["judge_failures"] == {"fake": 0}
+    assert result["summary"]["metric_coverage"]["citation_precision"] == sum(
+        q.answerable for q in QUESTIONS
+    )
+    assert f"| {sum(q.answerable for q in QUESTIONS)}/" in format_summary(
+        result["summary"]
+    )
+    assert f"{sum(q.answerable for q in QUESTIONS)} answerable |" in format_summary(
+        result["summary"]
+    )
     # Unanswerable questions are refused, so they never reach the judge.
     refused = next(r for r in result["records"] if not r["answerable"])
     assert refused["judge"]["fake"] == {}
@@ -114,6 +123,24 @@ def test_refusals_and_errors_count_as_wrong_end_to_end():
         "summary"
     ]["overall"]
     assert overall["generation_failure"] == 1.0
+
+
+def test_citation_report_shows_answerable_coverage_when_model_refuses():
+    first_answerable = next(q.question for q in QUESTIONS if q.answerable)
+
+    def refuse_one(question, passages):
+        if question == first_answerable:
+            return {"insufficient_evidence": True, "citations": []}
+        return honest_answer(question, passages)
+
+    result = run_evaluation(QUESTIONS, CORPUS, Components(oracle_retrieve, refuse_one))
+    report = format_summary(result["summary"])
+    assert result["summary"]["metric_coverage"]["citation_precision"] == 54
+    assert any(
+        line.startswith("| citation_precision |")
+        and line.endswith("| 54/55 answerable |")
+        for line in report.splitlines()
+    )
 
 
 def test_judge_failures_are_missing_not_zero():

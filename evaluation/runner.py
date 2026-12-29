@@ -155,6 +155,7 @@ def summarize(records: list[dict]) -> dict:
             )
 
     answerable = sum(1 for r in records if r["answerable"])
+    metric_keys = {key for record in records for key in record["metrics"]}
     return {
         "counts": {
             "questions": len(records),
@@ -162,6 +163,10 @@ def summarize(records: list[dict]) -> dict:
             "unanswerable": len(records) - answerable,
         },
         "overall": _aggregate(records),
+        "metric_coverage": {
+            key: sum(key in record["metrics"] for record in records)
+            for key in metric_keys
+        },
         "by_type": group("type"),
         "by_lang": group("lang"),
         "latency_ms": {

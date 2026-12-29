@@ -104,6 +104,7 @@ jobs:
         run: |
           if [ -f evaluation/baseline.json ]; then
             python -m evaluation.compare evaluation/baseline.json evaluation/results/run.json \
+              --metrics prod_hit prod_recall mrr \
               --gate prod_hit prod_recall mrr --max-drop 0.03 | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "No evaluation/baseline.json committed yet; nothing to compare with."

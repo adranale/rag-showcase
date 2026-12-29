@@ -113,7 +113,7 @@ python -m evaluation.compare evaluation/results/baseline.json evaluation/results
 
 The table pairs runs only when they have the same questions, corpus and retrieval depths, and gives a 95% bootstrap interval for each difference. Results record dataset and corpus fingerprints; gated comparisons require these fingerprints. `*` marks intervals that exclude 0. With about 60 questions, differences of a few points usually include 0: treat them as unproven, and add questions before drawing conclusions.
 
-For CI, `--gate prod_hit prod_recall mrr --max-drop 0.03` exits with 1 when any of them drops by more than 0.03. The manual workflow `.github/workflows/evaluation.yml` runs the retrieval evaluation in GitHub Actions and applies this gate if `evaluation/baseline.json` is committed. Commit a baseline only from a run you trust (`evaluation/results/` is ignored by git, so copy the file explicitly).
+For CI, `--gate prod_hit prod_recall mrr --max-drop 0.03` exits with 1 when any of them drops by more than 0.03. The manual workflow also passes `--metrics prod_hit prod_recall mrr`, so this comparison reports and validates only the gated retrieval metrics; answer and judge metrics remain in each run's evaluation summary. Citation precision and recall show their scored/eligible answerable-question count (for example, `46/55`); refusals have no citations to score and are not treated as zeros. Commit a baseline only from a run you trust (`evaluation/results/` is ignored by git, so copy the file explicitly).
 
 ## Limitations
 
