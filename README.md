@@ -93,4 +93,12 @@ pytest                                   # some tests need the database
 - [Azure deployment](docs/deployment.md): architecture, provisioning, multi-user upgrade, auto-stop, security, cost, cleanup
 - [Security policy](SECURITY.md)
 
+## Engineering TODOs
+
+- [x] Add CI jobs for general unit tests and PostgreSQL/API integration tests.
+- [ ] Add privacy-safe request/sync observability and actionable sync failure categories.
+- [ ] Broaden the retrieval benchmark and evaluate reranking with measured results.
+- [ ] Measure cold-start, latency, and concurrent request behavior before scaling.
+- [ ] Consider conversation history and contextual follow-up questions.
+
 Releases are tagged `vX.Y.Z` on `main` (see GitHub releases); `main` is kept stable.
