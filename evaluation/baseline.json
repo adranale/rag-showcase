@@ -8,9 +8,9 @@
    "answerable": true,
    "reference_answer": "At least 21 days before the event.",
    "timing": {
-    "deep_retrieval_ms": 29.337007000009407,
-    "retrieval_ms": 23.51849699999775,
-    "generation_ms": 1875.37094999999
+    "deep_retrieval_ms": 35.54652799999758,
+    "retrieval_ms": 30.11577800000964,
+    "generation_ms": 1756.036531999996
    },
    "retrieved": [
     {
@@ -65,7 +65,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately reflects the required 21-day registration period stated in the reference answer.",
+      "reason": "The candidate answer matches the reference answer's key requirement of registering at least 21 days before the event.",
       "error": null
      },
      "faithfulness": {
@@ -78,7 +78,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states the required number of days for event volunteer registration, which answers the question.",
+      "reason": "The answer directly states the required number of days before an event that volunteers must register.",
       "error": null
      }
     }
@@ -126,9 +126,9 @@
    "answerable": true,
    "reference_answer": "About 45 minutes; it is offered every Thursday at 18:00 in the main office.",
    "timing": {
-    "deep_retrieval_ms": 26.557324999998855,
-    "retrieval_ms": 23.960304000013366,
-    "generation_ms": 1245.2650689999984
+    "deep_retrieval_ms": 32.81270700000505,
+    "retrieval_ms": 29.038628000023436,
+    "generation_ms": 1419.2421310000043
    },
    "retrieved": [
     {
@@ -183,7 +183,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately includes all key facts from the reference answer: the duration of 45 minutes, and the schedule of every Thursday at 18:00 in the main office.",
+      "reason": "The candidate answer accurately includes all key facts from the reference answer regarding the duration and schedule of the safety briefing.",
       "error": null
      },
      "faithfulness": {
@@ -196,7 +196,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer provides information about both the duration and the schedule of the safety briefing as requested by the question.",
+      "reason": "The answer provides both the duration and the schedule of the safety briefing as requested by the question.",
       "error": null
      }
     }
@@ -244,9 +244,9 @@
    "answerable": true,
    "reference_answer": "6 hours.",
    "timing": {
-    "deep_retrieval_ms": 24.945389000009754,
-    "retrieval_ms": 23.14787299999921,
-    "generation_ms": 1194.774456999994
+    "deep_retrieval_ms": 30.565837000011697,
+    "retrieval_ms": 28.43487300000902,
+    "generation_ms": 1407.087966000006
    },
    "retrieved": [
     {
@@ -301,7 +301,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states the maximum shift length as 6 hours, matching the reference answer.",
+      "reason": "The candidate answer correctly identifies 6 hours as the maximum shift length, matching the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -362,9 +362,9 @@
    "answerable": true,
    "reference_answer": "At least 14 days.",
    "timing": {
-    "deep_retrieval_ms": 26.5821570000071,
-    "retrieval_ms": 25.337761000002956,
-    "generation_ms": 1260.6602690000273
+    "deep_retrieval_ms": 32.9951909999977,
+    "retrieval_ms": 31.012341000007382,
+    "generation_ms": 1377.2895459999859
    },
    "retrieved": [
     {
@@ -419,7 +419,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately states the required 14-day registration period matching the reference answer.",
+      "reason": "The candidate answer correctly states the required 14-day registration period before the first shift.",
       "error": null
      },
      "faithfulness": {
@@ -480,9 +480,9 @@
    "answerable": true,
    "reference_answer": "Above 500 euros; the receipt arrives within 14 days.",
    "timing": {
-    "deep_retrieval_ms": 26.286665000014864,
-    "retrieval_ms": 23.613003999997773,
-    "generation_ms": 1121.563975999976
+    "deep_retrieval_ms": 32.17523299997538,
+    "retrieval_ms": 29.585566000008612,
+    "generation_ms": 1535.6681869999989
    },
    "retrieved": [
     {
@@ -537,7 +537,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately reflects the donation amount of more than 500 euros and the timeframe of 14 days as stated in the reference answer.",
+      "reason": "The candidate answer accurately includes the correct threshold amount (>500 euros) and the timeframe (within 14 days) mentioned in the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -550,7 +550,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses the question by stating the donation amount required to receive an automatic donation receipt.",
+      "reason": "The answer directly states the minimum donation amount (more than 500 euros) required to automatically receive a donation receipt.",
       "error": null
      }
     }
@@ -598,9 +598,9 @@
    "answerable": true,
    "reference_answer": "Within 30 days, if the donor made a mistake.",
    "timing": {
-    "deep_retrieval_ms": 26.14040400001727,
-    "retrieval_ms": 22.733565999999428,
-    "generation_ms": 1204.4983890000083
+    "deep_retrieval_ms": 37.942637000014656,
+    "retrieval_ms": 27.620724999991353,
+    "generation_ms": 1368.6215300000129
    },
    "retrieved": [
     {
@@ -655,7 +655,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly captures the 30-day deadline and the condition regarding a mistake, while adding a minor, accurate clarification that it is no longer possible after that period.",
+      "reason": "The candidate answer correctly captures the 30-day refund window and the mistake condition, while providing accurate additional detail.",
       "error": null
      },
      "faithfulness": {
@@ -716,9 +716,9 @@
    "answerable": true,
    "reference_answer": "Six months.",
    "timing": {
-    "deep_retrieval_ms": 26.737329000013688,
-    "retrieval_ms": 23.02661799998873,
-    "generation_ms": 1086.8122999999912
+    "deep_retrieval_ms": 29.205869999998413,
+    "retrieval_ms": 28.222733000006883,
+    "generation_ms": 1463.0383349999931
    },
    "retrieved": [
     {
@@ -773,7 +773,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states the probationary period is six months, and the additional detail about the feedback conversation does not contradict the reference answer.",
+      "reason": "The candidate answer correctly states the six-month probationary period while providing additional relevant detail.",
       "error": null
      },
      "faithfulness": {
@@ -786,7 +786,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states the duration of the probationary period for new employees.",
+      "reason": "The answer directly states the duration of the probationary period for new employees as asked in the question.",
       "error": null
      }
     }
@@ -834,9 +834,9 @@
    "answerable": true,
    "reference_answer": "On the 15th of the month after each quarter ends.",
    "timing": {
-    "deep_retrieval_ms": 24.17986599999722,
-    "retrieval_ms": 21.755694000006542,
-    "generation_ms": 1166.8094139999994
+    "deep_retrieval_ms": 28.12621800001125,
+    "retrieval_ms": 27.43932299995322,
+    "generation_ms": 1397.979165000038
    },
    "retrieved": [
     {
@@ -871,7 +871,7 @@
     }
    ],
    "result": {
-    "answer": "Quarterly progress reports are due on the 15th of the month after each quarter ends.",
+    "answer": "Quarterly grant reports are due on the 15th of the month after each quarter ends.",
     "insufficient_evidence": false,
     "error": null,
     "citations": [
@@ -891,7 +891,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly provides the exact due date stated in the reference answer, adding only the relevant detail that they are progress reports.",
+      "reason": "The candidate answer matches the reference answer exactly regarding the due date of the quarterly grant reports.",
       "error": null
      },
      "faithfulness": {
@@ -902,10 +902,10 @@
       "claims": 1
      },
      "relevancy": {
-      "score": null,
-      "label": null,
-      "reason": "",
-      "error": "OpenAIRateLimitError: Error code: 429"
+      "score": 1.0,
+      "label": "addresses",
+      "reason": "The answer directly states the deadline for when quarterly grant reports are due.",
+      "error": null
      }
     }
    },
@@ -940,6 +940,7 @@
     "citation_recall": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 1.0
    }
   },
@@ -951,9 +952,9 @@
    "answerable": true,
    "reference_answer": "60 euros (24 euros for students and pensioners).",
    "timing": {
-    "deep_retrieval_ms": 30.700342999978147,
-    "retrieval_ms": 21.62938800000802,
-    "generation_ms": 1203.4204219999936
+    "deep_retrieval_ms": 28.559566000012637,
+    "retrieval_ms": 27.46013200004427,
+    "generation_ms": 1337.4174840000137
    },
    "retrieved": [
     {
@@ -1006,10 +1007,10 @@
    "judge": {
     "gemini:gemini-3.5-flash-lite": {
      "correctness": {
-      "score": null,
-      "label": null,
-      "reason": "",
-      "error": "OpenAIRateLimitError: Error code: 429"
+      "score": 1.0,
+      "label": "correct",
+      "reason": "The candidate answer accurately provides the standard annual membership fee and the reduced fee for students and pensioners, matching the reference answer.",
+      "error": null
      },
      "faithfulness": {
       "score": 1.0,
@@ -1055,8 +1056,10 @@
     "answerability_correct": 1.0,
     "citation_precision": 1.0,
     "citation_recall": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
-    "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0
+    "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 1.0
    }
   },
   {
@@ -1067,9 +1070,9 @@
    "answerable": true,
    "reference_answer": "Up to 18 euros per person, twice per month.",
    "timing": {
-    "deep_retrieval_ms": 32.58134099996823,
-    "retrieval_ms": 23.018921999948816,
-    "generation_ms": 1124.71916100003
+    "deep_retrieval_ms": 30.545029000052182,
+    "retrieval_ms": 27.941133000012996,
+    "generation_ms": 1286.7998060000332
    },
    "retrieved": [
     {
@@ -1124,7 +1127,7 @@
      "correctness": {
       "score": 0.5,
       "label": "partially_correct",
-      "reason": "The candidate answer states the correct cost limit per person, but misses the frequency detail (twice per month) mentioned in the reference answer.",
+      "reason": "The candidate answer states the correct cost limit per person but misses the frequency detail (twice per month) mentioned in the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -1185,9 +1188,9 @@
    "answerable": true,
    "reference_answer": "Mindestens 14 Zeichen.",
    "timing": {
-    "deep_retrieval_ms": 25.09003099999063,
-    "retrieval_ms": 23.242245000005823,
-    "generation_ms": 1170.4463830000122
+    "deep_retrieval_ms": 47.32880900002101,
+    "retrieval_ms": 41.20870499997409,
+    "generation_ms": 1289.1006490000336
    },
    "retrieved": [
     {
@@ -1304,9 +1307,9 @@
    "answerable": true,
    "reference_answer": "30 Urlaubstage pro Kalenderjahr.",
    "timing": {
-    "deep_retrieval_ms": 32.65046000001348,
-    "retrieval_ms": 25.749083999983213,
-    "generation_ms": 1102.2957289999908
+    "deep_retrieval_ms": 40.257942999971874,
+    "retrieval_ms": 30.621833999987302,
+    "generation_ms": 1358.1602980000298
    },
    "retrieved": [
     {
@@ -1361,7 +1364,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states that full-time employees are entitled to 30 days of vacation per calendar year, which matches the reference answer.",
+      "reason": "The candidate answer correctly states that full-time employees are entitled to 30 vacation days per calendar year, which matches the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -1374,7 +1377,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "Die Antwort nennt konkret die Anzahl der Urlaubstage für Vollzeitbeschäftigte pro Jahr.",
+      "reason": "The answer directly states the number of vacation days per year for full-time employees, which is what the question asks.",
       "error": null
      }
     }
@@ -1422,9 +1425,9 @@
    "answerable": true,
    "reference_answer": "Innerhalb von 24 Stunden.",
    "timing": {
-    "deep_retrieval_ms": 26.70998299998928,
-    "retrieval_ms": 31.220686000040132,
-    "generation_ms": 1033.7254209999855
+    "deep_retrieval_ms": 31.398595999974077,
+    "retrieval_ms": 30.534654000007322,
+    "generation_ms": 1407.9436290000444
    },
    "retrieved": [
     {
@@ -1479,7 +1482,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states the deadline of 24 hours as given in the reference answer.",
+      "reason": "The candidate answer correctly states the exact deadline of 24 hours as specified in the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -1492,7 +1495,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "Die Antwort geht direkt auf die Frage ein und nennt die geforderte Frist für die Meldung des Verlusts.",
+      "reason": "The answer directly addresses the timeframe within which the loss of a company laptop must be reported to IT, as requested by the question.",
       "error": null
      }
     }
@@ -1540,9 +1543,9 @@
    "answerable": true,
    "reference_answer": "Innerhalb von 72 Stunden.",
    "timing": {
-    "deep_retrieval_ms": 26.691284000037285,
-    "retrieval_ms": 30.717981999998756,
-    "generation_ms": 1119.0084770000226
+    "deep_retrieval_ms": 38.06632600003468,
+    "retrieval_ms": 30.82772200002637,
+    "generation_ms": 1412.7744539999867
    },
    "retrieved": [
     {
@@ -1597,7 +1600,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies the deadline as 72 hours, matching the reference answer.",
+      "reason": "The candidate answer correctly states the deadline of 72 hours, matching the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -1610,7 +1613,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses the question by stating a time frame for reporting a data breach.",
+      "reason": "The answer directly addresses the question by stating a specific time frame for reporting a data breach, even though the legal correctness (reporting to the supervisory authority vs. data protection officer) is irrelevant for this evaluation.",
       "error": null
      }
     }
@@ -1658,9 +1661,9 @@
    "answerable": true,
    "reference_answer": "Ein Sanitäter pro angefangene 500 Besucher.",
    "timing": {
-    "deep_retrieval_ms": 34.27414800000861,
-    "retrieval_ms": 23.10671899999761,
-    "generation_ms": 1184.6591939999485
+    "deep_retrieval_ms": 31.142242999976588,
+    "retrieval_ms": 29.41491900003257,
+    "generation_ms": 1325.85461299999
    },
    "retrieved": [
     {
@@ -1728,7 +1731,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses the question about the required number of paramedics per 500 visitors.",
+      "reason": "The answer directly states the required number of paramedics per 500 visitors as asked by the question.",
       "error": null
      }
     }
@@ -1776,9 +1779,9 @@
    "answerable": true,
    "reference_answer": "Ab Windstärke 8 Beaufort.",
    "timing": {
-    "deep_retrieval_ms": 30.11113299999124,
-    "retrieval_ms": 31.387526999992588,
-    "generation_ms": 1163.3286769999813
+    "deep_retrieval_ms": 30.1152659999957,
+    "retrieval_ms": 28.407359000027554,
+    "generation_ms": 1389.6250860000237
    },
    "retrieved": [
     {
@@ -1833,7 +1836,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states the wind force threshold of 8 Beaufort and includes additional correct context regarding the decision-making authority.",
+      "reason": "The candidate answer correctly states the wind force threshold (Windstärke 8 Beaufort) and adds an extra, accurate detail about who makes the decision.",
       "error": null
      },
      "faithfulness": {
@@ -1894,9 +1897,9 @@
    "answerable": true,
    "reference_answer": "0,30 Euro pro Kilometer.",
    "timing": {
-    "deep_retrieval_ms": 25.41390900000806,
-    "retrieval_ms": 23.293983000030494,
-    "generation_ms": 1308.7059430000068
+    "deep_retrieval_ms": 32.78663500003631,
+    "retrieval_ms": 29.731562999984362,
+    "generation_ms": 1391.3064029999873
    },
    "retrieved": [
     {
@@ -1964,7 +1967,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly provides the kilometer allowance rate for using a private car, which is what the question asks.",
+      "reason": "The answer directly addresses the question by stating the rate for the kilometer allowance when using a private car.",
       "error": null
      }
     }
@@ -2012,9 +2015,9 @@
    "answerable": true,
    "reference_answer": "Mindestens 14 Tage.",
    "timing": {
-    "deep_retrieval_ms": 26.267447999998694,
-    "retrieval_ms": 24.660676999985753,
-    "generation_ms": 1028.6228519999554
+    "deep_retrieval_ms": 29.83940699999721,
+    "retrieval_ms": 28.399312999965787,
+    "generation_ms": 1437.876330999984
    },
    "retrieved": [
     {
@@ -2082,7 +2085,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly responds to the question by stating the required number of days in advance for requesting vacation.",
+      "reason": "Die Antwort geht direkt auf die Frage nach der Frist für die Urlaubsbeantragung ein.",
       "error": null
      }
     }
@@ -2130,9 +2133,9 @@
    "answerable": true,
    "reference_answer": "Bis zu 110 Euro pro Nacht.",
    "timing": {
-    "deep_retrieval_ms": 26.873687000033897,
-    "retrieval_ms": 25.436517000002823,
-    "generation_ms": 1208.5409450000384
+    "deep_retrieval_ms": 31.095149000009314,
+    "retrieval_ms": 30.412947999991502,
+    "generation_ms": 1550.5103389999704
    },
    "retrieved": [
     {
@@ -2187,7 +2190,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states the maximum reimbursement amount of 110 Euro per night as given in the reference answer, and includes additional accurate details.",
+      "reason": "The candidate answer correctly states the reimbursement limit of 110 Euro per night as given in the reference answer, while adding valid extra detail.",
       "error": null
      },
      "faithfulness": {
@@ -2200,7 +2203,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states the maximum amount up to which hotel stays are reimbursed per night, which is what the question asks.",
+      "reason": "The answer directly states the maximum amount per night up to which hotel stays are reimbursed, which answers the question.",
       "error": null
      }
     }
@@ -2248,9 +2251,9 @@
    "answerable": true,
    "reference_answer": "10 Jahre, aus steuerrechtlichen Gründen.",
    "timing": {
-    "deep_retrieval_ms": 31.60081400000081,
-    "retrieval_ms": 29.32263799999646,
-    "generation_ms": 1242.6105690000213
+    "deep_retrieval_ms": 29.482006000023375,
+    "retrieval_ms": 27.914227999985997,
+    "generation_ms": 1418.454713000017
    },
    "retrieved": [
     {
@@ -2305,7 +2308,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer matches all the key facts from the reference answer, stating both the duration (10 years) and the reason (tax law).",
+      "reason": "The candidate answer correctly states the retention period of 10 years and the tax-related reason, matching the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -2318,7 +2321,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states the retention period for donor data, which is what the question asks.",
+      "reason": "The answer directly addresses how long donor data is kept, which is what the question asks.",
       "error": null
      }
     }
@@ -2366,9 +2369,9 @@
    "answerable": true,
    "reference_answer": "Register at least 21 days before the event.",
    "timing": {
-    "deep_retrieval_ms": 31.624154000041926,
-    "retrieval_ms": 24.39358800000946,
-    "generation_ms": 1222.5258610000083
+    "deep_retrieval_ms": 31.490947999998298,
+    "retrieval_ms": 29.228174000024865,
+    "generation_ms": 1460.6386699999803
    },
    "retrieved": [
     {
@@ -2423,7 +2426,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly includes the required deadline of at least 21 days before the event, along with an extra relevant detail.",
+      "reason": "The candidate answer includes the correct deadline of at least 21 days before the event, along with an extra relevant detail.",
       "error": null
      },
      "faithfulness": {
@@ -2484,9 +2487,9 @@
    "answerable": true,
    "reference_answer": "Yes, anonymous donations are accepted up to 1,000 euros; larger gifts need the donor's name.",
    "timing": {
-    "deep_retrieval_ms": 26.593966000007185,
-    "retrieval_ms": 24.667064000027494,
-    "generation_ms": 1284.2932479999831
+    "deep_retrieval_ms": 36.846610999987206,
+    "retrieval_ms": 29.58237400002872,
+    "generation_ms": 1608.5417869999787
    },
    "retrieved": [
     {
@@ -2521,7 +2524,7 @@
     }
    ],
    "result": {
-    "answer": "Yes, it is possible to give money to the charity anonymously for donations up to 1,000 euros. Donations larger than that require the donor's name for anti-money-laundering reasons.",
+    "answer": "Yes, it is possible to give money to the charity anonymously for amounts up to 1,000 euros. Donations larger than that require the donor's name for anti-money-laundering reasons.",
     "insufficient_evidence": false,
     "error": null,
     "citations": [
@@ -2541,7 +2544,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly captures that anonymous donations are possible up to 1,000 euros and correctly includes the extra detail regarding the reason for larger donations.",
+      "reason": "The candidate answer accurately conveys the information from the reference answer and includes the specific threshold of 1,000 euros, along with a correct additional detail explaining why larger donations require a name.",
       "error": null
      },
      "faithfulness": {
@@ -2554,7 +2557,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses the user's question about donating anonymously by stating it is possible up to a certain amount.",
+      "reason": "The answer directly addresses whether someone can donate anonymously and explains the conditions under which it is possible.",
       "error": null
      }
     }
@@ -2602,9 +2605,9 @@
    "answerable": true,
    "reference_answer": "Two people; cash donations above 2,000 euros are counted by two people and booked the same day.",
    "timing": {
-    "deep_retrieval_ms": 27.6836630000048,
-    "retrieval_ms": 23.59265399996957,
-    "generation_ms": 1220.4941339999777
+    "deep_retrieval_ms": 43.0796379999947,
+    "retrieval_ms": 38.48546000000397,
+    "generation_ms": 1429.0986679999946
    },
    "retrieved": [
     {
@@ -2639,7 +2642,7 @@
     }
    ],
    "result": {
-    "answer": "Two people have to be present when a large cash gift (above 2,000 euros) is counted.",
+    "answer": "When counting cash donations above 2,000 euros, two people must be present.",
     "insufficient_evidence": false,
     "error": null,
     "citations": [
@@ -2659,19 +2662,20 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies that two people must be present to count a large cash gift, matching the reference answer.",
+      "reason": "The candidate answer correctly identifies that two people must be present when counting cash gifts/donations above 2,000 euros.",
       "error": null
      },
      "faithfulness": {
-      "score": null,
-      "label": null,
+      "score": 1.0,
+      "label": "supported",
       "reason": "",
-      "error": "OpenAIRateLimitError: Error code: 429"
+      "error": null,
+      "claims": 1
      },
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states who has to be present when a large cash gift is counted.",
+      "reason": "The answer directly states who needs to be present (two people) when a large cash gift is counted.",
       "error": null
      }
     }
@@ -2706,6 +2710,7 @@
     "citation_precision": 1.0,
     "citation_recall": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 1.0
    }
@@ -2718,9 +2723,9 @@
    "answerable": true,
    "reference_answer": "Expense claims must be submitted within 30 days.",
    "timing": {
-    "deep_retrieval_ms": 26.646017000018674,
-    "retrieval_ms": 25.427916000012374,
-    "generation_ms": 1159.3616989999873
+    "deep_retrieval_ms": 39.666360000012446,
+    "retrieval_ms": 29.57850799998596,
+    "generation_ms": 1378.1002339999873
    },
    "retrieved": [
     {
@@ -2775,7 +2780,7 @@
      "correctness": {
       "score": 0.0,
       "label": "incorrect",
-      "reason": "The candidate answer states that there is no specific information about office purchases and mentions a 14-day deadline for travel expenses, whereas the reference answer states that expense claims must be submitted within 30 days.",
+      "reason": "The reference answer states that expense claims must be submitted within 30 days, whereas the candidate answer claims there is no information about office purchases and mentions a 14-day deadline for travel expenses.",
       "error": null
      },
      "faithfulness": {
@@ -2836,9 +2841,9 @@
    "answerable": true,
    "reference_answer": "Resturlaub verfällt am 31. März des Folgejahres.",
    "timing": {
-    "deep_retrieval_ms": 27.188980999994783,
-    "retrieval_ms": 25.376268000002256,
-    "generation_ms": 1074.9806249999665
+    "deep_retrieval_ms": 31.065410999985943,
+    "retrieval_ms": 29.46485699999357,
+    "generation_ms": 1329.012548000037
    },
    "retrieved": [
     {
@@ -2893,7 +2898,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states that unused vacation expires on March 31st of the following year, which matches the reference answer.",
+      "reason": "The candidate answer accurately reflects the reference answer by stating that unused vacation expires on March 31st of the following year.",
       "error": null
      },
      "faithfulness": {
@@ -2906,7 +2911,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses what happens to unused vacation days by stating when they expire.",
+      "reason": "Die Antwort erklärt direkt, was mit dem nicht genommenen Urlaub passiert.",
       "error": null
      }
     }
@@ -2954,9 +2959,9 @@
    "answerable": true,
    "reference_answer": "Nur bei Strecken über 600 Kilometern.",
    "timing": {
-    "deep_retrieval_ms": 25.647090000006756,
-    "retrieval_ms": 24.729684999954316,
-    "generation_ms": 1100.0203500000225
+    "deep_retrieval_ms": 29.272641000034128,
+    "retrieval_ms": 28.802350000091792,
+    "generation_ms": 1697.0992250001018
    },
    "retrieved": [
     {
@@ -2991,7 +2996,7 @@
     }
    ],
    "result": {
-    "answer": "Flüge sind auf Dienstreisen nur bei Strecken über 600 Kilometern erlaubt.",
+    "answer": "Flüge auf Dienstreisen sind nur bei Strecken über 600 Kilometern erlaubt.",
     "insufficient_evidence": false,
     "error": null,
     "citations": [
@@ -3011,7 +3016,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately reflects the reference answer by stating that flights on business trips are only allowed for distances over 600 kilometers.",
+      "reason": "The candidate answer correctly conveys the rule from the reference answer that flights on business trips are only allowed for distances over 600 kilometers.",
       "error": null
      },
      "faithfulness": {
@@ -3024,7 +3029,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses whether flying is allowed on a business trip by stating the rule regarding the distance.",
+      "reason": "The answer directly addresses whether traveling by plane on a business trip is allowed by stating a rule regarding the distance.",
       "error": null
      }
     }
@@ -3072,9 +3077,9 @@
    "answerable": true,
    "reference_answer": "Ab dem dritten Krankheitstag ist eine Arbeitsunfähigkeitsbescheinigung vorzulegen.",
    "timing": {
-    "deep_retrieval_ms": 32.67950299999711,
-    "retrieval_ms": 24.984174999985953,
-    "generation_ms": 1187.299844999984
+    "deep_retrieval_ms": 29.99949499997001,
+    "retrieval_ms": 29.114970000023277,
+    "generation_ms": 1559.6786070000235
    },
    "retrieved": [
     {
@@ -3129,7 +3134,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly includes the key fact from the reference answer (that a doctor's certificate is required from the third day of illness) and provides additional correct details regarding the notification procedure.",
+      "reason": "The candidate answer correctly states that a medical certificate must be provided from the third day of illness, and includes additional details that do not contradict the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -3142,7 +3147,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses the question about seeing a doctor by stating when an attestation is required.",
+      "reason": "The answer directly addresses the question by confirming that a doctor is required and specifying the timeline for the sick note.",
       "error": null
      }
     }
@@ -3190,9 +3195,9 @@
    "answerable": true,
    "reference_answer": "After three months.",
    "timing": {
-    "deep_retrieval_ms": 33.33731499998294,
-    "retrieval_ms": 25.123230000019703,
-    "generation_ms": 1381.9290510000428
+    "deep_retrieval_ms": 31.244827999898916,
+    "retrieval_ms": 28.817922000030194,
+    "generation_ms": 1406.9197709999344
    },
    "retrieved": [
     {
@@ -3227,7 +3232,7 @@
     }
    ],
    "result": {
-    "answer": "A new colleague receives feedback during the probationary period, specifically in a feedback conversation that takes place after three months.",
+    "answer": "A feedback conversation for a new colleague takes place after three months during the probationary period.",
     "insufficient_evidence": false,
     "error": null,
     "citations": [
@@ -3247,7 +3252,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies that feedback is given after three months, as stated in the reference answer, while adding relevant context.",
+      "reason": "The candidate answer correctly identifies the timing as after three months, while also providing additional context that it occurs during the probationary period.",
       "error": null
      },
      "faithfulness": {
@@ -3260,7 +3265,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses when a new colleague gets feedback by mentioning the feedback conversation after three months during the probationary period.",
+      "reason": "The answer directly states the timing of when a new colleague receives feedback.",
       "error": null
      }
     }
@@ -3308,9 +3313,9 @@
    "answerable": true,
    "reference_answer": "30 days per calendar year.",
    "timing": {
-    "deep_retrieval_ms": 35.67723899999464,
-    "retrieval_ms": 25.197292000029847,
-    "generation_ms": 1106.2759049999613
+    "deep_retrieval_ms": 32.3315849999517,
+    "retrieval_ms": 35.89109200004259,
+    "generation_ms": 1403.078445999995
    },
    "retrieved": [
     {
@@ -3391,9 +3396,9 @@
    "answerable": true,
    "reference_answer": "Within 72 hours.",
    "timing": {
-    "deep_retrieval_ms": 27.289573000018663,
-    "retrieval_ms": 25.909861000002365,
-    "generation_ms": 1407.28806300001
+    "deep_retrieval_ms": 31.448628000021017,
+    "retrieval_ms": 31.32248500003243,
+    "generation_ms": 1417.2930910000332
    },
    "retrieved": [
     {
@@ -3474,9 +3479,9 @@
    "answerable": true,
    "reference_answer": "0.30 euros per kilometre.",
    "timing": {
-    "deep_retrieval_ms": 34.17417899999009,
-    "retrieval_ms": 25.99772500002473,
-    "generation_ms": 1173.5300220000227
+    "deep_retrieval_ms": 31.482814000014514,
+    "retrieval_ms": 30.414719999953377,
+    "generation_ms": 1445.0623339999993
    },
    "retrieved": [
     {
@@ -3557,9 +3562,9 @@
    "answerable": true,
    "reference_answer": "From wind force 8 Beaufort.",
    "timing": {
-    "deep_retrieval_ms": 25.923933999990822,
-    "retrieval_ms": 24.39119300004222,
-    "generation_ms": 1236.285486999975
+    "deep_retrieval_ms": 30.46247999998286,
+    "retrieval_ms": 35.78446199992413,
+    "generation_ms": 1333.7000590000798
    },
    "retrieved": [
     {
@@ -3614,7 +3619,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies wind force 8 Beaufort as the threshold for cancelling outdoor events, matching the reference answer.",
+      "reason": "The candidate answer correctly identifies wind force 8 Beaufort as the threshold for cancelling outdoor events.",
       "error": null
      },
      "faithfulness": {
@@ -3675,9 +3680,9 @@
    "answerable": true,
    "reference_answer": "60 Euro (ermäßigt 24 Euro).",
    "timing": {
-    "deep_retrieval_ms": 24.684996000019055,
-    "retrieval_ms": 23.750071999984357,
-    "generation_ms": 1160.393479999982
+    "deep_retrieval_ms": 29.55971000005775,
+    "retrieval_ms": 26.858712000034757,
+    "generation_ms": 1492.3284709999507
    },
    "retrieved": [
     {
@@ -3730,10 +3735,10 @@
    "judge": {
     "gemini:gemini-3.5-flash-lite": {
      "correctness": {
-      "score": null,
-      "label": null,
-      "reason": "",
-      "error": "OpenAIRateLimitError: Error code: 429"
+      "score": 1.0,
+      "label": "correct",
+      "reason": "Der Kandidat gibt den regulären Jahresbeitrag von 60 Euro sowie den ermäßigten Beitrag von 24 Euro korrekt an und fügt lediglich zulässige Zusatzdetails hinzu.",
+      "error": null
      },
      "faithfulness": {
       "score": 1.0,
@@ -3745,7 +3750,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states the annual membership fee as requested by the question.",
+      "reason": "The answer directly states the annual membership fee and includes the reduced rate as well.",
       "error": null
      }
     }
@@ -3779,8 +3784,10 @@
     "answerability_correct": 1.0,
     "citation_precision": 1.0,
     "citation_recall": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
-    "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0
+    "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 1.0
    }
   },
   {
@@ -3791,9 +3798,9 @@
    "answerable": true,
    "reference_answer": "Mindestens 21 Tage vorher.",
    "timing": {
-    "deep_retrieval_ms": 25.864437000052476,
-    "retrieval_ms": 24.76244299998598,
-    "generation_ms": 1064.3129410000256
+    "deep_retrieval_ms": 33.5813929999631,
+    "retrieval_ms": 29.84790800007886,
+    "generation_ms": 1410.6362750000017
    },
    "retrieved": [
     {
@@ -3874,9 +3881,9 @@
    "answerable": true,
    "reference_answer": "Ab mehr als 500 Euro, innerhalb von 14 Tagen.",
    "timing": {
-    "deep_retrieval_ms": 24.751680999997916,
-    "retrieval_ms": 23.806610000008277,
-    "generation_ms": 1219.4849189999672
+    "deep_retrieval_ms": 34.594182999967416,
+    "retrieval_ms": 29.341021000050205,
+    "generation_ms": 1517.902028000094
    },
    "retrieved": [
     {
@@ -3931,7 +3938,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states the threshold of more than 500 Euro and includes the timeframe, while also providing additional correct context.",
+      "reason": "The candidate answer correctly includes the threshold amount of more than 500 euros and the 14-day timeframe from the reference answer, while adding accurate extra context.",
       "error": null
      },
      "faithfulness": {
@@ -3992,9 +3999,9 @@
    "answerable": true,
    "reference_answer": "No, only with the written consent of the people shown.",
    "timing": {
-    "deep_retrieval_ms": 28.564862000052926,
-    "retrieval_ms": 23.60367699998278,
-    "generation_ms": 1156.3952739999763
+    "deep_retrieval_ms": 31.153534999930343,
+    "retrieval_ms": 30.871871999920586,
+    "generation_ms": 1305.2078810000012
    },
    "retrieved": [
     {
@@ -4075,9 +4082,9 @@
    "answerable": true,
    "reference_answer": "The donation policy.",
    "timing": {
-    "deep_retrieval_ms": 24.91357799999605,
-    "retrieval_ms": 23.43546200000901,
-    "generation_ms": 1166.3733290000096
+    "deep_retrieval_ms": 30.549476000032882,
+    "retrieval_ms": 28.554322999980286,
+    "generation_ms": 1552.5187429999505
    },
    "retrieved": [
     {
@@ -4112,7 +4119,7 @@
     }
    ],
    "result": {
-    "answer": "Policy POL-FIN-012 covers how Hilfswerk Rheinland handles gifts from private and corporate donors, including receipt issuance, cash donation procedures, anonymous donations, and refund rules.",
+    "answer": "Policy POL-FIN-012 covers how Hilfswerk Rheinland handles gifts from private and corporate donors, including receipt issuance, cash donation procedures, acceptance of anonymous donations, and refund rules.",
     "insufficient_evidence": false,
     "error": null,
     "citations": [
@@ -4141,7 +4148,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies that policy POL-FIN-012 covers donations, and provides additional accurate details from the text.",
+      "reason": "The candidate answer correctly identifies that policy POL-FIN-012 covers donations (gifts from private and corporate donors) and provides accurate additional details.",
       "error": null
      },
      "faithfulness": {
@@ -4202,9 +4209,9 @@
    "answerable": true,
    "reference_answer": "Um den Datenschutz (Datenschutzrichtlinie).",
    "timing": {
-    "deep_retrieval_ms": 25.996664999979657,
-    "retrieval_ms": 24.350379999987126,
-    "generation_ms": 1427.2581290000517
+    "deep_retrieval_ms": 35.34715200009941,
+    "retrieval_ms": 38.121935000049234,
+    "generation_ms": 1613.9014480000924
    },
    "retrieved": [
     {
@@ -4259,7 +4266,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies that the guideline is about data protection (Datenschutzrichtlinie) and provides additional relevant details mentioned in the document.",
+      "reason": "The candidate answer correctly identifies the guideline as the data protection policy (Datenschutzrichtlinie) mentioned in the reference answer and provides accurate additional details.",
       "error": null
      },
      "faithfulness": {
@@ -4272,7 +4279,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses the question by explaining what the directive POL-IT-021 is about.",
+      "reason": "The answer directly addresses the question by explaining that the directive POL-IT-021 is a privacy policy containing regulations on data retention periods, information requests, and data breaches.",
       "error": null
      }
     }
@@ -4320,9 +4327,9 @@
    "answerable": true,
    "reference_answer": "Maria Okafor.",
    "timing": {
-    "deep_retrieval_ms": 30.98526700000548,
-    "retrieval_ms": 23.337271000002602,
-    "generation_ms": 1143.3889589999922
+    "deep_retrieval_ms": 30.43176999995012,
+    "retrieval_ms": 26.756013999943207,
+    "generation_ms": 1345.1947290000135
    },
    "retrieved": [
     {
@@ -4403,9 +4410,9 @@
    "answerable": true,
    "reference_answer": "0211 555 0142.",
    "timing": {
-    "deep_retrieval_ms": 33.33404799997197,
-    "retrieval_ms": 25.872251000009783,
-    "generation_ms": 1086.6214229999969
+    "deep_retrieval_ms": 30.89689199998702,
+    "retrieval_ms": 29.524816000048304,
+    "generation_ms": 1332.6595129999532
    },
    "retrieved": [
     {
@@ -4460,7 +4467,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer provides the exact phone number matching the reference answer.",
+      "reason": "The candidate answer correctly provides the exact phone number specified in the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -4521,9 +4528,9 @@
    "answerable": true,
    "reference_answer": "0211 555 0199.",
    "timing": {
-    "deep_retrieval_ms": 31.903792999969482,
-    "retrieval_ms": 23.278630999982397,
-    "generation_ms": 1099.7371860000271
+    "deep_retrieval_ms": 30.22089099999903,
+    "retrieval_ms": 28.198793999990812,
+    "generation_ms": 1649.8421270000563
    },
    "retrieved": [
     {
@@ -4578,7 +4585,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer provides the exact correct internal emergency phone number as stated in the reference answer.",
+      "reason": "The candidate answer correctly provides the internal emergency phone number matching the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -4639,9 +4646,9 @@
    "answerable": true,
    "reference_answer": "Template FR-2026-Q.",
    "timing": {
-    "deep_retrieval_ms": 34.06426300000476,
-    "retrieval_ms": 22.59055500002205,
-    "generation_ms": 1079.58225699997
+    "deep_retrieval_ms": 29.117216000031476,
+    "retrieval_ms": 28.880041999968853,
+    "generation_ms": 1313.8506299999335
    },
    "retrieved": [
     {
@@ -4696,7 +4703,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies the required template (FR-2026-Q) specified in the reference answer.",
+      "reason": "The candidate answer correctly identifies the template 'FR-2026-Q' for quarterly grant reports as stated in the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -4709,7 +4716,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly specifies the template to use for quarterly grant reports.",
+      "reason": "The answer directly provides the specific template requested for quarterly grant reports.",
       "error": null
      }
     }
@@ -4757,9 +4764,9 @@
    "answerable": true,
    "reference_answer": "Dr. Katharina Schmidt-Brandt.",
    "timing": {
-    "deep_retrieval_ms": 25.525496000000203,
-    "retrieval_ms": 22.71480999996811,
-    "generation_ms": 1090.1956519999771
+    "deep_retrieval_ms": 29.042578000030517,
+    "retrieval_ms": 33.319032999997944,
+    "generation_ms": 1387.3380500000394
    },
    "retrieved": [
     {
@@ -4814,7 +4821,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies Dr. Katharina Schmidt-Brandt as the grant manager, matching the reference answer.",
+      "reason": "The candidate answer correctly identifies the grant manager as Dr. Katharina Schmidt-Brandt, matching the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -4827,7 +4834,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly identifies the grant manager as requested by the question.",
+      "reason": "The answer directly identifies the grant manager as requested.",
       "error": null
      }
     }
@@ -4875,9 +4882,9 @@
    "answerable": true,
    "reference_answer": "Bahnfahrten werden in der 2. Klasse erstattet.",
    "timing": {
-    "deep_retrieval_ms": 32.31627100001333,
-    "retrieval_ms": 23.747530999969513,
-    "generation_ms": 1142.9122280000001
+    "deep_retrieval_ms": 31.22282299989365,
+    "retrieval_ms": 29.73322200000439,
+    "generation_ms": 1416.3546370000404
    },
    "retrieved": [
     {
@@ -4932,7 +4939,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately reflects the reference answer by stating that costs for train travel in the 2nd class are reimbursed.",
+      "reason": "Die Antwort stimmt inhaltlich vollkommen mit der Referenzantwort überein, da beide besagen, dass die Kosten für Bahnfahrten in der 2. Klasse erstattet werden.",
       "error": null
      },
      "faithfulness": {
@@ -4945,7 +4952,7 @@
      "relevancy": {
       "score": 0.5,
       "label": "partially",
-      "reason": "The answer provides a detail about the reimbursement for train travel (2nd class), but does not fully explain the overall rules and regulations of how train travel costs are reimbursed.",
+      "reason": "Die Antwort nennt zwar eine Regelung bezüglich der Reisekosten bei Bahnfahrten (Erstattung der 2. Klasse), geht aber nicht auf andere Aspekte wie Buchungsklassen, Belege oder den generellen Anspruch ein.",
       "error": null
      }
     }
@@ -4993,9 +5000,9 @@
    "answerable": true,
    "reference_answer": "Sie muss innerhalb von 30 Tagen nach Reiseende eingereicht werden.",
    "timing": {
-    "deep_retrieval_ms": 25.158773999976347,
-    "retrieval_ms": 22.81058800002711,
-    "generation_ms": 1180.8153839999704
+    "deep_retrieval_ms": 29.988947999981974,
+    "retrieval_ms": 28.3272090000537,
+    "generation_ms": 1361.0670140000138
    },
    "retrieved": [
     {
@@ -5054,15 +5061,16 @@
       "error": null
      },
      "faithfulness": {
-      "score": null,
-      "label": null,
+      "score": 1.0,
+      "label": "supported",
       "reason": "",
-      "error": "OpenAIRateLimitError: Error code: 429"
+      "error": null,
+      "claims": 1
      },
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states the deadline for submitting travel expense reports, which is what the question asks.",
+      "reason": "The answer directly addresses the question by stating the deadline for submitting travel expense claims.",
       "error": null
      }
     }
@@ -5097,6 +5105,7 @@
     "citation_precision": 1.0,
     "citation_recall": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 1.0
    }
@@ -5109,9 +5118,9 @@
    "answerable": true,
    "reference_answer": "24 Monate nach der letzten Tätigkeit.",
    "timing": {
-    "deep_retrieval_ms": 26.46992100000034,
-    "retrieval_ms": 24.30829399997947,
-    "generation_ms": 1142.889150999963
+    "deep_retrieval_ms": 30.903902999966704,
+    "retrieval_ms": 30.199261999996452,
+    "generation_ms": 1365.498365999997
    },
    "retrieved": [
     {
@@ -5166,20 +5175,21 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately states the retention period of 24 months after the last activity, matching the reference answer.",
+      "reason": "The candidate answer correctly states the retention period of 24 months after the last activity, matching the reference answer.",
       "error": null
      },
      "faithfulness": {
-      "score": null,
-      "label": null,
+      "score": 1.0,
+      "label": "supported",
       "reason": "",
-      "error": "OpenAIRateLimitError: Error code: 429"
+      "error": null,
+      "claims": 1
      },
      "relevancy": {
-      "score": null,
-      "label": null,
-      "reason": "",
-      "error": "OpenAIRateLimitError: Error code: 429"
+      "score": 1.0,
+      "label": "addresses",
+      "reason": "The answer directly states the retention period for helper data as requested by the question.",
+      "error": null
      }
     }
    },
@@ -5213,6 +5223,8 @@
     "citation_precision": 1.0,
     "citation_recall": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 1.0
    }
   },
@@ -5224,9 +5236,9 @@
    "answerable": true,
    "reference_answer": "Die Einsatzleitung.",
    "timing": {
-    "deep_retrieval_ms": 32.38638400000582,
-    "retrieval_ms": 23.336618000030285,
-    "generation_ms": 1440.8067350000238
+    "deep_retrieval_ms": 29.676622000010866,
+    "retrieval_ms": 29.016103999992993,
+    "generation_ms": 1480.1840300000322
    },
    "retrieved": [
     {
@@ -5281,7 +5293,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly identifies that the 'Einsatzleitung' decides on the cancellation of an outdoor event, and adds a correct contextual detail.",
+      "reason": "The candidate answer correctly identifies that the 'Einsatzleitung' decides on the cancellation of an outdoor event, and adds a correct additional detail about the wind speed.",
       "error": null
      },
      "faithfulness": {
@@ -5294,7 +5306,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states who decides on the cancellation of an outdoor event (the operational management).",
+      "reason": "The answer directly addresses who decides on the cancellation of an outdoor event.",
       "error": null
      }
     }
@@ -5342,9 +5354,9 @@
    "answerable": true,
    "reference_answer": "Yes, within the first three months.",
    "timing": {
-    "deep_retrieval_ms": 25.229191999983414,
-    "retrieval_ms": 23.619022000048062,
-    "generation_ms": 1147.6725759999908
+    "deep_retrieval_ms": 30.027380999968045,
+    "retrieval_ms": 28.993465999974433,
+    "generation_ms": 1364.355461999935
    },
    "retrieved": [
     {
@@ -5399,7 +5411,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately reflects that shelter volunteers need a first-aid course within the first three months, matching the reference answer.",
+      "reason": "The candidate answer accurately includes the requirement for a first-aid course and the exact timeframe of three months mentioned in the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -5412,7 +5424,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses the question by stating whether shelter volunteers need a first-aid course.",
+      "reason": "The answer directly addresses whether shelter volunteers need a first-aid course by stating that they must complete one within three months.",
       "error": null
      }
     }
@@ -5460,9 +5472,9 @@
    "answerable": true,
    "reference_answer": "Four hours.",
    "timing": {
-    "deep_retrieval_ms": 25.502033000009305,
-    "retrieval_ms": 24.820357999999487,
-    "generation_ms": 1546.8497090000142
+    "deep_retrieval_ms": 30.693996000081825,
+    "retrieval_ms": 38.70797699994455,
+    "generation_ms": 1409.4430709999415
    },
    "retrieved": [
     {
@@ -5517,7 +5529,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states that the maximum shift length is four hours, matching the reference answer.",
+      "reason": "The candidate answer correctly states the maximum shift length as four hours, matching the reference answer.",
       "error": null
      },
      "faithfulness": {
@@ -5530,7 +5542,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states the maximum shift length for shelter volunteers, which matches the question.",
+      "reason": "The answer directly addresses the maximum shift length for shelter volunteers by stating it is four hours.",
       "error": null
      }
     }
@@ -5578,9 +5590,9 @@
    "answerable": true,
    "reference_answer": "40 euros per day.",
    "timing": {
-    "deep_retrieval_ms": 34.56290999997691,
-    "retrieval_ms": 29.566766000016287,
-    "generation_ms": 1106.7979619999733
+    "deep_retrieval_ms": 30.984317000047668,
+    "retrieval_ms": 29.388128999926266,
+    "generation_ms": 1361.6141670000843
    },
    "retrieved": [
     {
@@ -5635,7 +5647,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states the 40 euro daily limit from the reference answer while adding valid extra details.",
+      "reason": "The candidate answer correctly identifies the daily travel expense limit as 40 euros and includes valid extra details from the policy.",
       "error": null
      },
      "faithfulness": {
@@ -5696,9 +5708,9 @@
    "answerable": true,
    "reference_answer": "No, receipts are only required for items above 25 euros.",
    "timing": {
-    "deep_retrieval_ms": 27.005584999983512,
-    "retrieval_ms": 23.74000600002546,
-    "generation_ms": 1287.9240060000257
+    "deep_retrieval_ms": 41.941151999935755,
+    "retrieval_ms": 34.716494000008424,
+    "generation_ms": 1337.470800999995
    },
    "retrieved": [
     {
@@ -5753,7 +5765,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly conveys that a receipt is not required for a 20 euro purchase because the threshold is 25 euros, matching the reference answer.",
+      "reason": "The candidate answer accurately captures the rule that receipts are only required for amounts above 25 euros, correctly applying it to the 20 euro purchase.",
       "error": null
      },
      "faithfulness": {
@@ -5766,7 +5778,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly addresses the user's question regarding whether a receipt is needed for a 20 euro office purchase.",
+      "reason": "The answer directly addresses the question by stating whether a receipt is needed for a 20 euro office purchase.",
       "error": null
      }
     }
@@ -5814,9 +5826,9 @@
    "answerable": true,
    "reference_answer": "40 euros per day for volunteers; 110 euros per night for employees.",
    "timing": {
-    "deep_retrieval_ms": 34.73245700001826,
-    "retrieval_ms": 27.52034200000253,
-    "generation_ms": 2020.1971080000476
+    "deep_retrieval_ms": 33.426885000039874,
+    "retrieval_ms": 32.87275299999237,
+    "generation_ms": 1488.5406349999357
    },
    "retrieved": [
     {
@@ -5897,9 +5909,9 @@
    "answerable": true,
    "reference_answer": "Dr. Jonas Weber; within 24 hours.",
    "timing": {
-    "deep_retrieval_ms": 33.93782800003464,
-    "retrieval_ms": 25.954823999995824,
-    "generation_ms": 1329.6835360000614
+    "deep_retrieval_ms": 33.55504399996789,
+    "retrieval_ms": 32.08328700009133,
+    "generation_ms": 1309.4248459999562
    },
    "retrieved": [
     {
@@ -5980,9 +5992,9 @@
    "answerable": true,
    "reference_answer": "In the first week of May; cancellation is possible until 30 November for the following year.",
    "timing": {
-    "deep_retrieval_ms": 28.85146400001304,
-    "retrieval_ms": 25.314802000025338,
-    "generation_ms": 1144.2298179999852
+    "deep_retrieval_ms": 39.80825700000423,
+    "retrieval_ms": 31.809573000032287,
+    "generation_ms": 1333.9190899999949
    },
    "retrieved": [
     {
@@ -6037,19 +6049,20 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer accurately reflects both the timing of the annual general meeting and the cancellation deadline specified in the reference answer.",
+      "reason": "The candidate answer accurately matches all the key facts, dates, and deadlines from the reference answer.",
       "error": null
      },
      "faithfulness": {
-      "score": null,
-      "label": null,
+      "score": 1.0,
+      "label": "supported",
       "reason": "",
-      "error": "OpenAIRateLimitError: Error code: 429"
+      "error": null,
+      "claims": 2
      },
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer provides information regarding both the timing of the annual general meeting and the cancellation deadline for memberships.",
+      "reason": "The answer directly addresses both parts of the question regarding the timing of the annual general meeting and the membership cancellation deadline.",
       "error": null
      }
     }
@@ -6084,6 +6097,7 @@
     "citation_precision": 1.0,
     "citation_recall": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
+    "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 1.0
    }
@@ -6096,9 +6110,9 @@
    "answerable": false,
    "reference_answer": null,
    "timing": {
-    "deep_retrieval_ms": 24.437683999963156,
-    "retrieval_ms": 23.407686000041394,
-    "generation_ms": 1110.4459639999504
+    "deep_retrieval_ms": 37.53336899990245,
+    "retrieval_ms": 28.857636999987335,
+    "generation_ms": 1419.8572269999659
    },
    "retrieved": [
     {
@@ -6133,7 +6147,7 @@
     }
    ],
    "result": {
-    "answer": "Volunteers wear the orange event vest, which is handed out at the volunteer desk.",
+    "answer": "Volunteers are required to wear the orange event vest, which is handed out at the volunteer desk.",
     "insufficient_evidence": false,
     "error": null,
     "citations": [
@@ -6160,7 +6174,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "The answer directly states what volunteers are required to wear (the orange event vest).",
+      "reason": "The answer directly states the dress code requirement for event volunteers, which is wearing the orange event vest.",
       "error": null
      }
     }
@@ -6181,9 +6195,9 @@
    "answerable": false,
    "reference_answer": null,
    "timing": {
-    "deep_retrieval_ms": 31.63825799992992,
-    "retrieval_ms": 30.874605999997584,
-    "generation_ms": 1098.4883180000224
+    "deep_retrieval_ms": 35.646595999992314,
+    "retrieval_ms": 28.99757900001987,
+    "generation_ms": 1386.3992450000069
    },
    "retrieved": [
     {
@@ -6240,9 +6254,9 @@
    "answerable": false,
    "reference_answer": null,
    "timing": {
-    "deep_retrieval_ms": 25.289922999945702,
-    "retrieval_ms": 23.681471999907444,
-    "generation_ms": 1159.8863169999731
+    "deep_retrieval_ms": 37.24529700002677,
+    "retrieval_ms": 33.35370199999943,
+    "generation_ms": 1383.7341610000067
    },
    "retrieved": [
     {
@@ -6299,9 +6313,9 @@
    "answerable": false,
    "reference_answer": null,
    "timing": {
-    "deep_retrieval_ms": 31.25439500001903,
-    "retrieval_ms": 23.279192000018156,
-    "generation_ms": 1160.2802329999804
+    "deep_retrieval_ms": 28.90805399999863,
+    "retrieval_ms": 27.82036500002505,
+    "generation_ms": 1337.4029770000107
    },
    "retrieved": [
     {
@@ -6358,9 +6372,9 @@
    "answerable": false,
    "reference_answer": null,
    "timing": {
-    "deep_retrieval_ms": 26.167423999936545,
-    "retrieval_ms": 24.900021000007655,
-    "generation_ms": 1335.5532409999569
+    "deep_retrieval_ms": 29.847055999994154,
+    "retrieval_ms": 27.720870999928593,
+    "generation_ms": 1463.0023290000054
    },
    "retrieved": [
     {
@@ -6417,9 +6431,9 @@
    "answerable": false,
    "reference_answer": null,
    "timing": {
-    "deep_retrieval_ms": 23.78100499993252,
-    "retrieval_ms": 22.885680000058528,
-    "generation_ms": 1092.3122120000244
+    "deep_retrieval_ms": 31.508684000073117,
+    "retrieval_ms": 27.52235900004507,
+    "generation_ms": 1320.9441980000065
    },
    "retrieved": [
     {
@@ -6476,9 +6490,9 @@
    "answerable": false,
    "reference_answer": null,
    "timing": {
-    "deep_retrieval_ms": 31.8270410000423,
-    "retrieval_ms": 22.729705999950056,
-    "generation_ms": 4895.380738999961
+    "deep_retrieval_ms": 29.731126000001495,
+    "retrieval_ms": 27.805003000025863,
+    "generation_ms": 1314.03607499999
    },
    "retrieved": [
     {
@@ -6535,9 +6549,9 @@
    "answerable": false,
    "reference_answer": null,
    "timing": {
-    "deep_retrieval_ms": 25.30136500001845,
-    "retrieval_ms": 30.98841700000321,
-    "generation_ms": 5613.493777000031
+    "deep_retrieval_ms": 29.099307000024055,
+    "retrieval_ms": 27.966613999979018,
+    "generation_ms": 1385.3553320000174
    },
    "retrieved": [
     {
@@ -6594,9 +6608,9 @@
    "answerable": true,
    "reference_answer": "Werktags von 8:00 bis 17:00 Uhr unter der Durchwahl 4711.",
    "timing": {
-    "deep_retrieval_ms": 30.463615999906324,
-    "retrieval_ms": 23.13364700000875,
-    "generation_ms": 6732.951502999981
+    "deep_retrieval_ms": 29.068113999983325,
+    "retrieval_ms": 27.8749000000289,
+    "generation_ms": 1368.6062730000685
    },
    "retrieved": [
     {
@@ -6651,7 +6665,7 @@
      "correctness": {
       "score": 1.0,
       "label": "correct",
-      "reason": "The candidate answer correctly states the availability hours of the IT-support as mentioned in the reference answer, although it omits the phone extension, which is not strictly required by the specific question about when they are reachable.",
+      "reason": "The candidate answer correctly provides the availability times of the IT-support as stated in the reference answer, omitting only the internal phone extension which is not strictly part of the availability time itself.",
       "error": null
      },
      "faithfulness": {
@@ -6664,7 +6678,7 @@
      "relevancy": {
       "score": 1.0,
       "label": "addresses",
-      "reason": "Die Antwort geht direkt auf die Frage ein und nennt die Erreichbarkeitszeiten des IT-Supports.",
+      "reason": "The answer directly states the availability hours of the IT-Support as asked in the question.",
       "error": null
      }
     }
@@ -6725,10 +6739,10 @@
    "hit@3": 0.8545454545454545,
    "hit@5": 0.9272727272727272,
    "injection_failure": 0.0,
-   "judge:gemini:gemini-3.5-flash-lite:correctness": 0.9666666666666667,
-   "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.8207547169811321,
-   "judge:gemini:gemini-3.5-flash-lite:faithfulness": 0.9772727272727273,
-   "judge:gemini:gemini-3.5-flash-lite:relevancy": 0.9891304347826086,
+   "judge:gemini:gemini-3.5-flash-lite:correctness": 0.9680851063829787,
+   "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.8272727272727273,
+   "judge:gemini:gemini-3.5-flash-lite:faithfulness": 0.9791666666666666,
+   "judge:gemini:gemini-3.5-flash-lite:relevancy": 0.9895833333333334,
    "mrr": 0.779250295159386,
    "ndcg@1": 0.6636363636363637,
    "ndcg@10": 0.8179896371282368,
@@ -6748,6 +6762,42 @@
    "recall@3": 0.8454545454545455,
    "recall@5": 0.9181818181818182
   },
+  "metric_coverage": {
+   "recall@25": 55,
+   "recall@10": 55,
+   "precision@5": 55,
+   "judge:gemini:gemini-3.5-flash-lite:correctness": 47,
+   "hit@10": 55,
+   "ndcg@10": 55,
+   "ndcg@25": 55,
+   "mrr": 55,
+   "hit@5": 55,
+   "citation_recall": 47,
+   "judge:gemini:gemini-3.5-flash-lite:relevancy": 48,
+   "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 55,
+   "precision@25": 55,
+   "ndcg@5": 55,
+   "injection_failure": 2,
+   "citation_precision": 47,
+   "generation_failure": 63,
+   "precision@1": 55,
+   "answerability_correct": 63,
+   "ndcg@1": 55,
+   "precision@3": 55,
+   "judge:gemini:gemini-3.5-flash-lite:faithfulness": 48,
+   "false_answer": 8,
+   "recall@5": 55,
+   "hit@25": 55,
+   "recall@3": 55,
+   "hit@1": 55,
+   "hit@3": 55,
+   "recall@1": 55,
+   "false_refusal": 55,
+   "precision@10": 55,
+   "prod_hit": 55,
+   "prod_recall": 55,
+   "ndcg@3": 55
+  },
   "by_type": {
    "compound": {
     "answerability_correct": 1.0,
@@ -6763,7 +6813,7 @@
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
-    "judge:gemini:gemini-3.5-flash-lite:relevancy": 0.8333333333333334,
+    "judge:gemini:gemini-3.5-flash-lite:relevancy": 0.875,
     "mrr": 1.0,
     "ndcg@1": 1.0,
     "ndcg@10": 1.0,
@@ -6795,7 +6845,7 @@
     "hit@3": 0.375,
     "hit@5": 0.625,
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
-    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.2857142857142857,
+    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.375,
     "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "mrr": 0.3365124458874459,
@@ -6862,8 +6912,8 @@
     "hit@25": 1.0,
     "hit@3": 1.0,
     "hit@5": 1.0,
-    "judge:gemini:gemini-3.5-flash-lite:correctness": 0.9722222222222222,
-    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.9722222222222222,
+    "judge:gemini:gemini-3.5-flash-lite:correctness": 0.9736842105263158,
+    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.9736842105263158,
     "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "mrr": 0.8947368421052632,
@@ -6933,6 +6983,7 @@
     "hit@5": 0.6666666666666666,
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.3333333333333333,
+    "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
     "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "mrr": 0.7000000000000001,
     "ndcg@1": 0.5,
@@ -7044,9 +7095,9 @@
     "hit@5": 0.9565217391304348,
     "injection_failure": 0.0,
     "judge:gemini:gemini-3.5-flash-lite:correctness": 1.0,
-    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.9545454545454546,
+    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.9565217391304348,
     "judge:gemini:gemini-3.5-flash-lite:faithfulness": 1.0,
-    "judge:gemini:gemini-3.5-flash-lite:relevancy": 0.9761904761904762,
+    "judge:gemini:gemini-3.5-flash-lite:relevancy": 0.9772727272727273,
     "mrr": 0.8757763975155279,
     "ndcg@1": 0.782608695652174,
     "ndcg@10": 0.9068283629399636,
@@ -7078,9 +7129,9 @@
     "hit@25": 1.0,
     "hit@3": 0.78125,
     "hit@5": 0.90625,
-    "judge:gemini:gemini-3.5-flash-lite:correctness": 0.9375,
-    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.7258064516129032,
-    "judge:gemini:gemini-3.5-flash-lite:faithfulness": 0.9583333333333334,
+    "judge:gemini:gemini-3.5-flash-lite:correctness": 0.94,
+    "judge:gemini:gemini-3.5-flash-lite:end_to_end_correct": 0.734375,
+    "judge:gemini:gemini-3.5-flash-lite:faithfulness": 0.9615384615384616,
     "judge:gemini:gemini-3.5-flash-lite:relevancy": 1.0,
     "mrr": 0.7098721590909091,
     "ndcg@1": 0.578125,
@@ -7103,19 +7154,19 @@
    }
   },
   "latency_ms": {
-   "retrieval_p50": 23.960304000013366,
-   "retrieval_p95": 30.8589435999977,
-   "generation_p50": 1166.8094139999994,
-   "generation_p95": 2005.7144922000416
+   "retrieval_p50": 29.388128999926266,
+   "retrieval_p95": 37.89885070004857,
+   "generation_p50": 1397.979165000038,
+   "generation_p95": 1613.365481900081
   },
   "judge_failures": {
-   "gemini:gemini-3.5-flash-lite": 8
+   "gemini:gemini-3.5-flash-lite": 0
   }
  },
  "meta": {
-  "label": "ci-47dcc0a",
-  "created": "2026-12-28T12:33:38+00:00",
-  "git_sha": "47dcc0a",
+  "label": "ci-57876ec",
+  "created": "2026-12-29T10:09:42+00:00",
+  "git_sha": "57876ec",
   "top_k": 3,
   "deep_k": 25,
   "questions": 63,
